@@ -32,9 +32,6 @@ const yearRange = (s: string, e: string) => {
 
     <Win title="resume.txt — read-only" hasMenu>
       <div slot="menu" class="menu-row">
-        <span class="menu-item">File</span>
-        <span class="menu-item">Edit</span>
-        <span class="menu-item">View</span>
         <div class="actions">
           <Btn variant="primary" href={resume.pdf}>
             <svg slot="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -52,14 +49,14 @@ const yearRange = (s: string, e: string) => {
           <div class="r-role">{author.role} · {author.location}</div>
         </div>
         <div class="r-meta">
-          <div>{author.email}</div>
+          <div><a href={`mailto:${author.email}`}>{author.email}</a></div>
           <div>joaoaleixo.com</div>
-          <div>github.com/{author.socials.find((s) => s.name === 'GitHub')?.handle}</div>
+          <div><a href={author.socials.find((s) => s.name === 'GitHub')?.url}>github.com/{author.socials.find((s) => s.name === 'GitHub')?.handle}</a></div>
         </div>
       </div>
 
       <div class="r-section">
-        <div class="r-label">SUMMARY</div>
+        <h2 class="r-label">summary</h2>
         <p class="r-p">{resume.summary}</p>
       </div>
 
@@ -70,10 +67,10 @@ const yearRange = (s: string, e: string) => {
           <div class="job">
             <div class="job-head">
               <div>
-                <div class="job-role">
+                <h3 class="job-role">
                   {j.position} <span class="job-at">at</span>{' '}
                   <span class="job-co">{j.company}</span>
-                </div>
+                </h3>
                 <div class="job-loc">remote · {author.location}</div>
               </div>
               <div class="job-dates tabnum">
@@ -98,10 +95,10 @@ const yearRange = (s: string, e: string) => {
               <div class="job">
                 <div class="job-head">
                   <div>
-                    <div class="job-role">
+                    <h3 class="job-role">
                       {v.position} <span class="job-at">at</span>{' '}
                       <span class="job-co">{v.organization}</span>
-                    </div>
+                    </h3>
                   </div>
                 </div>
                 <p class="r-p job-sum">{v.summary}</p>
@@ -111,11 +108,11 @@ const yearRange = (s: string, e: string) => {
         </>
       )}
 
-      <AsciiDivider label="education" />
+      <AsciiDivider />
 
       <div class="r-grid">
         <div class="r-section">
-          <div class="r-label">EDUCATION</div>
+          <h2 class="r-label">education</h2>
           {resume.education.map((e) => (
             <div class="edu">
               <div class="edu-degree">{e.studyType} · {e.area}</div>
@@ -126,7 +123,7 @@ const yearRange = (s: string, e: string) => {
         </div>
 
         <div class="r-section">
-          <div class="r-label">LANGUAGES</div>
+          <h2 class="r-label">languages</h2>
           {resume.languages.map((l) => (
             <StatRow k={l.language} v={l.fluency} />
           ))}
@@ -139,7 +136,7 @@ const yearRange = (s: string, e: string) => {
         <div class="skills-grid">
           {resume.skills.map((s) => (
             <div class="skill-group">
-              <div class="r-label small">{s.name}</div>
+              <h3 class="r-label small">{s.name}</h3>
               <div class="skill-chips">
                 {s.keywords.map((k) => <span class="chip">{k}</span>)}
               </div>
@@ -154,7 +151,7 @@ const yearRange = (s: string, e: string) => {
         <div class="skills-grid">
           {resume.interests.map((i) => (
             <div class="skill-group">
-              <div class="r-label small">{i.name}</div>
+              <h3 class="r-label small">{i.name}</h3>
               <div class="skill-chips">
                 {i.keywords.map((k) => <span class="chip">{k}</span>)}
               </div>
@@ -175,7 +172,6 @@ const yearRange = (s: string, e: string) => {
     gap: 14px;
     width: 100%;
   }
-  .menu-item { color: var(--ink-muted); cursor: default; }
   .actions { margin-left: auto; display: flex; gap: 8px; }
 
   .r-head {
@@ -189,39 +185,43 @@ const yearRange = (s: string, e: string) => {
   }
   .r-name {
     font-family: var(--mono-display);
-    font-size: 38px;
+    font-size: var(--t-2xl);
     line-height: 1.1;
     color: var(--ink);
     padding-bottom: 4px;
   }
   .r-role {
     font-family: var(--mono-ui);
-    font-size: 13px;
+    font-size: var(--t-s);
     color: var(--accent);
     margin-top: 10px;
   }
   .r-meta {
     font-family: var(--mono-ui);
-    font-size: 11px;
+    font-size: var(--t-xs);
     color: var(--ink-dim);
     text-align: right;
-    line-height: 1.7;
+    line-height: 24px;
   }
+  .r-meta a { display: inline-block; padding: 1px 0; color: inherit; border-bottom: 1px dashed var(--line); }
+  .r-meta a:hover { color: var(--accent); text-decoration: none; }
+  @media (max-width: 600px) { .r-meta { text-align: left; } }
 
   .r-section { padding: 18px 0; }
   .r-label {
+    margin-top: 0;
+    font-weight: 400;
     font-family: var(--mono-ui);
-    font-size: 10px;
-    letter-spacing: .22em;
+    font-size: var(--t-xs);
+    letter-spacing: .06em;
     color: var(--accent);
     margin-bottom: 14px;
-    text-transform: uppercase;
   }
-  .r-label.small { margin-bottom: 8px; font-size: 9px; }
+  .r-label.small { margin-bottom: 8px; font-size: var(--t-xs); }
 
   .r-p {
     font-family: var(--mono-body);
-    font-size: 13px;
+    font-size: var(--t-s);
     line-height: 1.75;
     color: var(--ink);
     margin: 0;
@@ -241,8 +241,9 @@ const yearRange = (s: string, e: string) => {
     flex-wrap: wrap;
   }
   .job-role {
+    margin: 0;
     font-family: var(--mono-ui);
-    font-size: 14px;
+    font-size: var(--t-m);
     font-weight: 600;
     color: var(--ink);
   }
@@ -250,13 +251,13 @@ const yearRange = (s: string, e: string) => {
   .job-co { color: var(--accent); }
   .job-loc {
     font-family: var(--mono-ui);
-    font-size: 11px;
+    font-size: var(--t-xs);
     color: var(--ink-muted);
     margin-top: 2px;
   }
   .job-dates {
     font-family: var(--mono-ui);
-    font-size: 11px;
+    font-size: var(--t-xs);
     color: var(--ink-dim);
   }
   .job-dates .sep { margin: 0 6px; color: var(--ink-muted); }
@@ -265,7 +266,7 @@ const yearRange = (s: string, e: string) => {
     margin: 10px 0 0;
     padding: 0 0 0 18px;
     font-family: var(--mono-body);
-    font-size: 13px;
+    font-size: var(--t-s);
     line-height: 1.7;
     color: var(--ink-dim);
   }
@@ -283,19 +284,19 @@ const yearRange = (s: string, e: string) => {
   }
   .edu-degree {
     font-family: var(--mono-ui);
-    font-size: 13px;
+    font-size: var(--t-s);
     color: var(--ink);
     font-weight: 600;
   }
   .edu-school {
     font-family: var(--mono-ui);
-    font-size: 12px;
+    font-size: var(--t-s);
     color: var(--accent);
     margin-top: 2px;
   }
   .edu-year {
     font-family: var(--mono-ui);
-    font-size: 11px;
+    font-size: var(--t-xs);
     color: var(--ink-muted);
     margin-top: 2px;
   }

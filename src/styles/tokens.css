@@ -1,61 +1,71 @@
 :root {
-  /* dark theme (default) */
-  --bg:        #05070a;
-  --panel:     #0a0f0b;
-  --panel-2:   #0d1311;
-  --ink:       #e8f3ea;
-  --ink-dim:   #a8b3a7;
-  --ink-muted: #5d6b5e;
-  --line:      #1a2620;
-  --line-soft: #121a15;
-  --amber:     #ffb454;
+  color-scheme: dark;
 
-  /* accent: green default */
-  --accent: #00ff9c;
+  --accent: #ffb454;
+  --amber:  #ffb454;
+  --red:    #ff6b6b;
+  --cyan:   #7dd3fc;
 
-  /* typography: space default */
-  --mono-ui:      'Space Mono', ui-monospace, monospace;
-  --mono-body:    'Space Mono', ui-monospace, monospace;
-  --mono-display: 'DotGothic16', 'Space Mono', ui-monospace, monospace;
+  /* dark theme (default). surfaces and lines take a little of the accent,
+     so the whole screen follows whichever phosphor is picked */
+  --bg:        color-mix(in oklab, var(--accent) 1.5%, #060709);
+  --panel:     color-mix(in oklab, var(--accent) 4%,   #0b0c0f);
+  --panel-2:   color-mix(in oklab, var(--accent) 7%,   #0d0f12);
+  --line:      color-mix(in oklab, var(--accent) 20%,  #1c1f24);
+  --line-soft: color-mix(in oklab, var(--accent) 11%,  #181a1e);
+  --ink:       #f0eee8;
+  --ink-dim:   #c3c0b8;
+  --ink-muted: #96938b;
 
-  /* shape */
+  --mono-ui:      var(--font-text);
+  --mono-body:    var(--font-text);
+  --mono-display: var(--font-display);
+
+  /* type scale: five sizes and one display size */
+  --t-xs:  13px;   /* labels, meta, chips */
+  --t-s:   15px;   /* interface: nav, rows, terminal */
+  --t-m:   16px;   /* reading */
+  --t-l:   20px;   /* section headings */
+  --t-xl:  28px;   /* names in a list */
+  --t-2xl: clamp(32px, 5vw, 44px); /* page titles */
+
   --radius-sm: 2px;
   --radius-lg: 6px;
 
-  /* shadows */
   --shadow-crt:
     0 0 40px color-mix(in oklab, var(--accent) 18%, transparent),
     inset 0 0 60px rgba(0, 0, 0, 0.35);
 }
 
-/* light ("paper terminal") theme */
-html[data-theme="light"] {
-  --bg:        #efebdc;
-  --panel:     #f5f1e3;
-  --panel-2:   #ebe7d6;
-  --ink:       #2a2e24;
-  --ink-dim:   #4f5446;
-  --ink-muted: #7a7f6d;
-  --line:      #c9c3ad;
-  --line-soft: #dcd6c0;
-}
-
-/* accent swaps */
+html[data-accent="green"]  { --accent: #00ff9c; }
 html[data-accent="amber"]  { --accent: #ffb454; }
-html[data-accent="red"]    { --accent: #ff5f57; }
+html[data-accent="red"]    { --accent: #ff6b63; }
 html[data-accent="blue"]   { --accent: #58a6ff; }
 html[data-accent="purple"] { --accent: #c38bff; }
 html[data-accent="mono"]   { --accent: #d4d4d4; }
 
-/* font pair swaps */
-html[data-fontpair="plex"] {
-  --mono-ui:      'IBM Plex Mono', ui-monospace, monospace;
-  --mono-body:    'IBM Plex Mono', ui-monospace, monospace;
-  --mono-display: 'JetBrains Mono', ui-monospace, monospace;
-}
+/* light ("paper terminal") theme: same hues, dark enough to read as ink */
+html[data-theme="light"] {
+  color-scheme: light;
 
-html[data-fontpair="jet"] {
-  --mono-ui:      'JetBrains Mono', ui-monospace, monospace;
-  --mono-body:    'JetBrains Mono', ui-monospace, monospace;
-  --mono-display: 'Major Mono Display', 'JetBrains Mono', ui-monospace, monospace;
+  --amber: #7f4700;
+  --red:   #a8261d;
+  --cyan:  #0b5f80;
+
+  --bg:        #efebdc;
+  --panel:     #f7f3e6;
+  --panel-2:   #ebe6d5;
+  --line:      #bdb69d;
+  --line-soft: #d6cfb8;
+  --ink:       #23261e;
+  --ink-dim:   #42473a;
+  --ink-muted: #5c6152;
+
+  --shadow-crt: 0 1px 0 #fff inset, 0 10px 30px rgba(60, 50, 20, .08);
 }
+html[data-theme="light"][data-accent="green"]  { --accent: #0a6238; }
+html[data-theme="light"][data-accent="amber"]  { --accent: #7f4700; }
+html[data-theme="light"][data-accent="red"]    { --accent: #a8261d; }
+html[data-theme="light"][data-accent="blue"]   { --accent: #0b539c; }
+html[data-theme="light"][data-accent="purple"] { --accent: #6a32ad; }
+html[data-theme="light"][data-accent="mono"]   { --accent: #3c4035; }

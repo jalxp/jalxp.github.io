@@ -1,87 +1,82 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 
 interface Props {
   to: string;
   from: string;
 }
 
-export default function ContactForm({ to, from }: Props) {
-  const [form, setForm] = useState({ name: '', email: '', msg: '' });
-  const [sent, setSent] = useState(false);
-  const [focus, setFocus] = useState<string | null>(null);
+const EMPTY = { name: '', email: '', msg: '' };
+type Field = keyof typeof EMPTY;
 
-  const set = (k: keyof typeof form, v: string) =>
+const check = (form: typeof EMPTY) => {
+  const errors: Partial<Record<Field, string>> = {};
+  if (!form.name.trim()) errors.name = 'your name is missing.';
+  if (!form.email.trim()) errors.email = 'your email is missing.';
+  else if (!/^\S+@\S+\.\S+$/.test(form.email.trim())) errors.email = "that doesn't look like an email address, e.g. ada@analytical.engine";
+  if (!form.msg.trim()) errors.msg = 'the message is empty.';
+  return errors;
+};
+
+export default function ContactForm({ to, from }: Props) {
+  const [form, setForm] = useState(EMPTY);
+  const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
+  const [handedOver, setHandedOver] = useState(false);
+  const note = useRef<HTMLHeadingElement>(null);
+
+  // the form is replaced by a note, so take keyboard and screen reader there
+  useEffect(() => { if (handedOver) note.current?.focus(); }, [handedOver]);
+
+  const set = (k: Field) => (v: string) => {
     setForm((f) => ({ ...f, [k]: v }));
+    setErrors((e) => ({ ...e, [k]: undefined }));
+  };
 
   const onSubmit = (e: FormEvent) => {
     e.preventDefault();
-    if (!form.name || !form.email || !form.msg) return;
+    const found = check(form);
+    setErrors(found);
+    const first = (Object.keys(EMPTY) as Field[]).find((k) => found[k]);
+    if (first) {
+      document.getElementById(`c-${first}`)?.focus();
+      return;
+    }
     const subject = encodeURIComponent(`Hello from ${form.name} — ${from}`);
     const body = encodeURIComponent(
       `${form.msg}\n\n—\nfrom: ${form.name} <${form.email}>\nsent via ${from}`
     );
     window.location.href = `mailto:${to}?subject=${subject}&body=${body}`;
-    setSent(true);
+    setHandedOver(true);
   };
 
-  if (sent) {
+  if (handedOver) {
     return (
       <div className="c-sent">
-        <pre className="c-sent-ascii">{` ┌─────────────────────────────┐
- │  TRANSMISSION SUCCESSFUL     │
- └─────────────────────────────┘`}</pre>
-        <div className="c-sent-body">
-          <div>
-            thanks, <span className="acc">{form.name}</span>.
-          </div>
-          <div>
-            your mail client should have opened. if nothing happened, send me a
-            note directly at{' '}
-            <a href={`mailto:${to}`} className="acc">{to}</a>.
-          </div>
+        <h3 ref={note} tabIndex={-1}>handed to your mail app</h3>
+        <p>
+          thanks, <span className="acc">{form.name}</span>. it isn't sent until you press
+          send there. if nothing opened, write to me directly at{' '}
+          <a href={`mailto:${to}`}>{to}</a>.
+        </p>
+        <div className="c-actions">
+          <button className="btn" type="button" onClick={() => setHandedOver(false)}>← back to my message</button>
+          <button className="btn" type="button" onClick={() => { setForm(EMPTY); setHandedOver(false); }}>↺ start another</button>
         </div>
-        <button
-          className="btn"
-          onClick={() => {
-            setSent(false);
-            setForm({ name: '', email: '', msg: '' });
-          }}
-        >
-          ↺ send another
-        </button>
-
         <style>{formStyles}</style>
       </div>
     );
   }
 
   return (
-    <form className="c-form" onSubmit={onSubmit}>
-      <Row
-        id="c-name" label="name" value={form.name} focus={focus}
-        onFocus={() => setFocus('name')} onBlur={() => setFocus(null)}
-        onChange={(v) => set('name', v)} placeholder="ada lovelace"
-      />
-      <Row
-        id="c-email" label="email" type="email" value={form.email} focus={focus}
-        onFocus={() => setFocus('email')} onBlur={() => setFocus(null)}
-        onChange={(v) => set('email', v)} placeholder="ada@analytical.engine"
-      />
-      <Row
-        id="c-msg" label="message" area value={form.msg} focus={focus}
-        onFocus={() => setFocus('msg')} onBlur={() => setFocus(null)}
-        onChange={(v) => set('msg', v)} placeholder="tell me what you're building..."
-      />
+    <form className="c-form" onSubmit={onSubmit} noValidate>
+      <Row id="name" label="name" value={form.name} error={errors.name} onChange={set('name')} placeholder="ada lovelace" />
+      <Row id="email" label="email" type="email" value={form.email} error={errors.email} onChange={set('email')} placeholder="ada@analytical.engine" />
+      <Row id="msg" label="message" area value={form.msg} error={errors.msg} onChange={set('msg')} placeholder="tell me what you're building..." />
 
       <div className="c-actions">
         <button className="btn primary" type="submit">▸ transmit</button>
-        <button
-          className="btn"
-          type="button"
-          onClick={() => setForm({ name: '', email: '', msg: '' })}
-        >↺ reset</button>
-        <div className="c-note">opens your mail client — no server, no tracking.</div>
+        <button className="btn" type="button" onClick={() => { setForm(EMPTY); setErrors({}); }}>↺ reset</button>
       </div>
+      <p className="c-note">opens your mail client — no server, no tracking.</p>
 
       <style>{formStyles}</style>
     </form>
@@ -89,46 +84,36 @@ export default function ContactForm({ to, from }: Props) {
 }
 
 interface RowProps {
-  id: string;
+  id: Field;
   label: string;
   value: string;
-  focus: string | null;
+  error?: string;
   placeholder: string;
   type?: string;
   area?: boolean;
   onChange: (v: string) => void;
-  onFocus: () => void;
-  onBlur: () => void;
 }
 
-function Row({ id, label, value, focus, placeholder, type = 'text', area, onChange, onFocus, onBlur }: RowProps) {
-  const fieldKey = id.replace('c-', '');
+function Row({ id, label, value, error, placeholder, type = 'text', area, onChange }: RowProps) {
+  const field = {
+    id: `c-${id}`,
+    value,
+    placeholder,
+    required: true,
+    'aria-invalid': error ? true : undefined,
+    'aria-describedby': error ? `c-${id}-error` : undefined,
+    onChange: (e: { target: { value: string } }) => onChange(e.target.value),
+  };
   return (
     <div className="c-row">
-      <label htmlFor={id} className="c-label">
-        <span className="c-prompt">{label}</span>
-        <span className="c-op">:=</span>
+      <label htmlFor={field.id} className="c-label">
+        {label} <span className="c-op" aria-hidden="true">:=</span>
       </label>
-      <div className={`c-input ${area ? 'area' : ''} ${focus === fieldKey ? 'focus' : ''}`}>
-        <span className="c-cursor">{focus === fieldKey ? '▸' : '·'}</span>
-        {area ? (
-          <textarea
-            id={id} rows={6}
-            value={value}
-            onChange={(e) => onChange(e.target.value)}
-            onFocus={onFocus} onBlur={onBlur}
-            placeholder={placeholder}
-          />
-        ) : (
-          <input
-            id={id} type={type}
-            value={value}
-            onChange={(e) => onChange(e.target.value)}
-            onFocus={onFocus} onBlur={onBlur}
-            placeholder={placeholder}
-            autoComplete="off"
-          />
-        )}
+      <div>
+        {area
+          ? <textarea {...field} rows={6} />
+          : <input {...field} type={type} autoComplete={id} />}
+        {error && <p className="c-error" id={`c-${id}-error`}>! {error}</p>}
       </div>
     </div>
   );
@@ -136,57 +121,52 @@ function Row({ id, label, value, focus, placeholder, type = 'text', area, onChan
 
 const formStyles = `
 .c-form { display: flex; flex-direction: column; gap: 16px; }
-.c-row { display: grid; grid-template-columns: 120px 1fr; gap: 14px; align-items: start; }
+.c-row { display: grid; grid-template-columns: 96px 1fr; gap: 6px 14px; align-items: start; }
 @media (max-width: 700px) { .c-row { grid-template-columns: 1fr; } }
 
-.c-label { display: flex; gap: 8px; align-items: center; padding-top: 10px; font-family: var(--mono-ui); font-size: 12px; }
-.c-prompt { color: var(--accent); }
+.c-label { padding-top: 10px; font-family: var(--mono-ui); font-size: var(--t-s); color: var(--accent); }
 .c-op { color: var(--ink-muted); }
 
-.c-input {
-  display: grid; grid-template-columns: 22px 1fr;
-  align-items: center;
-  border: 1px solid var(--line);
-  background: var(--panel-2);
-  padding: 6px 10px;
-  border-radius: 2px;
-  transition: border-color .15s ease, box-shadow .15s ease;
-}
-.c-input.focus {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 1px var(--accent),
-              0 0 12px color-mix(in oklab, var(--accent) 30%, transparent);
-}
-.c-input.area { align-items: flex-start; padding-top: 8px; }
-.c-cursor { color: var(--accent); font-size: 12px; line-height: 20px; }
-.c-input input, .c-input textarea {
+.c-row input, .c-row textarea {
+  display: block;
   width: 100%;
-  background: transparent; border: none; outline: none;
+  min-height: 46px;
+  padding: 9px 12px;
+  border: 1px solid var(--ink-muted);
+  border-radius: 2px;
+  background: var(--panel-2);
   color: var(--ink);
-  font-family: var(--mono-body); font-size: 13px;
-  padding: 3px 0;
+  caret-color: var(--accent);
+  /* 16px or more, or iPhones zoom the page when a field is tapped */
+  font-family: var(--mono-body); font-size: var(--t-m); line-height: 1.6;
   resize: vertical;
-  line-height: 1.5;
 }
-.c-input input::placeholder, .c-input textarea::placeholder { color: var(--ink-muted); font-style: italic; }
+.c-row input:focus, .c-row textarea:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: -1px;
+  border-color: var(--accent);
+}
+.c-row [aria-invalid] { border-color: var(--red); }
+.c-row input::placeholder, .c-row textarea::placeholder { color: var(--ink-muted); opacity: 1; font-style: italic; }
+.c-error { margin: 6px 0 0; font-size: var(--t-s); line-height: 1.5; color: var(--red); }
 
 .c-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.c-note { margin-left: auto; font-family: var(--mono-ui); font-size: 11px; color: var(--ink-muted); }
+.c-note { margin: 0; font-family: var(--mono-ui); font-size: var(--t-xs); color: var(--ink-muted); }
 
 .btn {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 7px 14px;
+  min-height: 42px;
+  padding: 6px 16px;
   border: 1px solid var(--line);
   border-radius: var(--radius-sm);
   background: transparent;
   color: var(--ink);
   font-family: var(--mono-ui);
-  font-size: 12px;
-  letter-spacing: .06em;
+  font-size: var(--t-s);
   cursor: pointer;
-  transition: all .15s ease;
+  transition: color .15s ease, background .15s ease, border-color .15s ease;
 }
 .btn:hover {
   color: var(--accent);
@@ -194,23 +174,12 @@ const formStyles = `
   background: color-mix(in oklab, var(--accent) 8%, transparent);
 }
 .btn.primary { background: var(--accent); color: var(--bg); border-color: var(--accent); }
-.btn.primary:hover {
-  background: transparent;
-  color: var(--accent);
-  border-color: var(--accent);
-}
+.btn.primary:hover { background: transparent; color: var(--accent); }
 
-.c-sent {
-  display: flex; flex-direction: column; gap: 16px; align-items: flex-start;
-  padding: 20px 0;
-}
-.c-sent-ascii {
-  font-family: var(--mono-ui);
-  font-size: 13px;
-  margin: 0;
-  color: var(--accent);
-  text-shadow: 0 0 8px color-mix(in oklab, var(--accent) 50%, transparent);
-}
-.c-sent-body { font-family: var(--mono-body); font-size: 14px; color: var(--ink); line-height: 1.9; }
-.c-sent-body .acc { color: var(--accent); }
+.c-sent { display: flex; flex-direction: column; gap: 14px; align-items: flex-start; padding: 8px 0; }
+.c-sent h3 { margin: 0; font-family: var(--mono-display); font-size: var(--t-l); font-weight: 600; color: var(--accent); }
+.c-sent h3:focus { outline: none; }
+.c-sent p { margin: 0; font-size: var(--t-m); color: var(--ink); }
+.c-sent .acc { color: var(--accent); }
+.c-sent a { text-decoration: underline; text-underline-offset: 3px; }
 `;

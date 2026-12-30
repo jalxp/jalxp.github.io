@@ -19,14 +19,14 @@ const kindLabel = kind.replace('-', ' ');
   <header class="pr-head">
     <div class="pr-meta">
       <span class="pr-kind">{kindLabel}</span>
-      <span class="pr-sep">·</span>
+      <span class="pr-sep" aria-hidden="true">·</span>
       <span class="pr-year tabnum">{year}</span>
     </div>
     <span class:list={['pr-status', `s-${status}`]}>
       <span class="dot" />{status}
     </span>
 
-    <a class="pr-name" href={`/projects/${slug}/`}>{name}</a>
+    <h2 class="pr-name"><a href={`/projects/${slug}/`}>{name}</a></h2>
     <p class="pr-tag">{tagline}</p>
   </header>
 
@@ -40,8 +40,8 @@ const kindLabel = kind.replace('-', ' ');
     )}
     {(link || repo) && (
       <div class="pr-links">
-        {link && <a href={link} target="_blank" rel="noopener noreferrer">visit →</a>}
-        {repo && <a href={repo} target="_blank" rel="noopener noreferrer">repo →</a>}
+        {link && <a href={link} target="_blank" rel="noopener noreferrer">visit <span class="sr-only">{name}</span> →</a>}
+        {repo && <a href={repo} target="_blank" rel="noopener noreferrer">repo <span class="sr-only">for {name}</span> →</a>}
       </div>
     )}
   </div>
@@ -49,7 +49,7 @@ const kindLabel = kind.replace('-', ' ');
 
 <style>
   .pr { padding: 22px 0; }
-  .pr + .pr { border-top: 1px dashed var(--line); }
+  .pr:not([hidden]) ~ .pr { border-top: 1px dashed var(--line); }
 
   .pr-head {
     display: grid;
@@ -62,10 +62,9 @@ const kindLabel = kind.replace('-', ' ');
     grid-column: 1;
     display: flex; align-items: center; gap: 8px;
     font-family: var(--mono-ui);
-    font-size: 10px;
+    font-size: var(--t-xs);
     color: var(--ink-muted);
-    text-transform: uppercase;
-    letter-spacing: .16em;
+    letter-spacing: .06em;
   }
   .pr-kind { color: var(--accent); }
   .pr-sep { color: var(--line); }
@@ -79,9 +78,8 @@ const kindLabel = kind.replace('-', ' ');
     border: 1px solid var(--line);
     border-radius: 2px;
     font-family: var(--mono-ui);
-    font-size: 10px;
-    text-transform: uppercase;
-    letter-spacing: .14em;
+    font-size: var(--t-xs);
+    letter-spacing: .06em;
     color: var(--ink-muted);
     white-space: nowrap;
   }
@@ -99,20 +97,23 @@ const kindLabel = kind.replace('-', ' ');
     border-color: color-mix(in oklab, var(--amber) 40%, var(--line));
   }
   .s-beta .dot, .s-wip .dot, .s-in-progress .dot { background: var(--amber); }
-  .s-archived { color: var(--ink-muted); opacity: .85; }
+  .s-archived { color: var(--ink-muted); }
 
   .pr-name {
     grid-column: 1 / -1;
     font-family: var(--mono-display);
-    font-size: 28px;
-    line-height: 1.1;
+    font-size: var(--t-xl);
+    font-weight: 400;
+    line-height: 1.2;
+    margin: 4px 0 0;
+  }
+  .pr-name a {
     color: var(--ink);
     text-decoration: none;
-    margin-top: 4px;
     transition: color .15s ease, text-shadow .15s ease;
   }
-  .pr-name::before { content: '› '; color: var(--accent); opacity: .6; }
-  .pr-name:hover {
+  .pr-name::before { content: '› '; content: '› ' / ''; color: var(--accent); }
+  .pr-name a:hover {
     color: var(--accent);
     text-shadow: 0 0 12px color-mix(in oklab, var(--accent) 40%, transparent);
   }
@@ -120,14 +121,14 @@ const kindLabel = kind.replace('-', ' ');
     grid-column: 1 / -1;
     margin: 2px 0 0;
     font-family: var(--mono-ui);
-    font-size: 13px;
+    font-size: var(--t-s);
     color: var(--ink-dim);
   }
 
   .pr-desc {
     margin: 12px 0 0;
     font-family: var(--mono-body);
-    font-size: 13.5px;
+    font-size: var(--t-m);
     line-height: 1.7;
     color: var(--ink-dim);
     max-width: 72ch;
@@ -146,9 +147,10 @@ const kindLabel = kind.replace('-', ' ');
     gap: 16px;
     margin-left: auto;
     font-family: var(--mono-ui);
-    font-size: 12px;
+    font-size: var(--t-s);
   }
   .pr-links a {
+    padding: 6px 0;
     color: var(--ink-dim);
     text-decoration: none;
     border-bottom: 1px dashed var(--line);

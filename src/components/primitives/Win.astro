@@ -1,15 +1,17 @@
 ---
 interface Props {
   title: string;
+  heading?: boolean;   // the title names a section of the page
   hasMenu?: boolean;
   hasFooter?: boolean;
 }
-const { title, hasMenu = false, hasFooter = false } = Astro.props;
+const { title, heading = false, hasMenu = false, hasFooter = false } = Astro.props;
+const Title = heading ? 'h2' : 'div';
 ---
 <div class="win">
   <div class="win-head">
-    <div class="win-dots"><i class="r"/><i class="y"/><i class="g"/></div>
-    <div class="win-title">{title}</div>
+    <div class="win-dots" aria-hidden="true"><i class="r"/><i class="y"/><i class="g"/></div>
+    <Title class="win-title">{title}</Title>
     <div class="win-spacer" />
   </div>
   {hasMenu && (
@@ -46,9 +48,11 @@ const { title, hasMenu = false, hasFooter = false } = Astro.props;
   .win-dots .y { background: #febc2e; }
   .win-dots .g { background: #28c840; }
   .win-title {
+    margin: 0;
+    font-weight: 400;
     text-align: center;
     font-family: var(--mono-ui);
-    font-size: 11px;
+    font-size: var(--t-xs);
     color: var(--ink-muted);
     letter-spacing: .04em;
   }
@@ -61,10 +65,13 @@ const { title, hasMenu = false, hasFooter = false } = Astro.props;
     border-bottom: 1px dashed var(--line-soft);
     background: var(--panel-2);
     font-family: var(--mono-ui);
-    font-size: 11px;
+    font-size: var(--t-xs);
     color: var(--ink-dim);
   }
   .win-body { padding: 18px 22px; }
+  @media (max-width: 600px) {
+    .win-body { padding: 16px; }
+  }
   .win-footer {
     display: flex;
     justify-content: space-between;
@@ -73,9 +80,8 @@ const { title, hasMenu = false, hasFooter = false } = Astro.props;
     border-top: 1px dashed var(--line-soft);
     background: var(--panel-2);
     font-family: var(--mono-ui);
-    font-size: 10px;
+    font-size: var(--t-xs);
     color: var(--ink-muted);
-    letter-spacing: .1em;
-    text-transform: uppercase;
+    letter-spacing: .06em;
   }
 </style>

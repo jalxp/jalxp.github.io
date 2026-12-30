@@ -1,0 +1,41 @@
+---
+// one-second power-on, once per browser session, home page only.
+// the script in the page head decides; everything here is plain CSS,
+// so the page underneath never flashes before it.
+const lines = ['JA-OS v2.0 ▓ POST...', 'memcheck: 64K OK', 'mount /home/joao ... OK', 'launch ui ... OK'];
+---
+<div class="boot" aria-hidden="true">
+  {lines.map((l, i) => (
+    <div class="boot-line" style={`animation-delay: ${80 + i * 130}ms`}><span>&gt;</span> {l}</div>
+  ))}
+</div>
+
+<script is:inline>
+  (() => {
+    const html = document.documentElement;
+    if (!html.dataset.boot) return;
+    const off = () => { delete html.dataset.boot; };
+    setTimeout(off, 1100);
+    addEventListener('keydown', off, { once: true });
+    addEventListener('pointerdown', off, { once: true });
+  })();
+</script>
+
+<style>
+  .boot { display: none; }
+  :global(html[data-boot]) .boot {
+    position: fixed; inset: 0; z-index: 9998;
+    display: flex; flex-direction: column; justify-content: center; gap: 4px;
+    padding: clamp(24px, 5vw, 60px);
+    background: #000;
+    color: #ffb454;
+    font-family: var(--mono-body);
+    font-size: var(--t-m);
+    text-shadow: 0 0 6px currentColor;
+    animation: boot-out .2s .9s forwards;
+  }
+  .boot-line { animation: boot-line 1ms both; }
+  .boot-line span { color: #fff; margin-right: 8px; }
+  @keyframes boot-line { from { visibility: hidden; } }
+  @keyframes boot-out { to { opacity: 0; } }
+</style>

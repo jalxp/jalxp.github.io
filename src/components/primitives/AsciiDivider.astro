@@ -1,14 +1,18 @@
 ---
 interface Props {
-  label: string;
+  label?: string;
 }
 const { label } = Astro.props;
 ---
-<div class="ascii-div">
-  <span class="line" />
-  <span class="label">— {label} —</span>
-  <span class="line" />
-</div>
+{label ? (
+  <div class="ascii-div">
+    <span class="line" />
+    <h2 class="label">{label}</h2>
+    <span class="line" />
+  </div>
+) : (
+  <div class="line plain" />
+)}
 
 <style>
   .ascii-div {
@@ -22,11 +26,13 @@ const { label } = Astro.props;
     height: 0;
     border-top: 1px dashed var(--line);
   }
+  .plain { margin: 8px 0; }
   .label {
+    margin: 0;
+    font-weight: 400;
     font-family: var(--mono-ui);
-    font-size: 10px;
-    letter-spacing: .2em;
-    text-transform: uppercase;
+    font-size: var(--t-xs);
+    letter-spacing: .06em;
     color: var(--ink-muted);
   }
 </style>

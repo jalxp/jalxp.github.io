@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 interface MenuItem { key: string; label: string; href: string }
 
@@ -6,151 +6,119 @@ interface Props {
   menu: readonly MenuItem[];
 }
 
+const KEY = 'jaPortfolio:prefs';
+
 export default function HelpOverlay({ menu }: Props) {
-  const [open, setOpen] = useState(false);
+  // a native modal dialog: it takes focus, keeps it, closes on Esc and gives it back
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [shortcuts, setShortcuts] = useState(true);
 
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.metaKey || e.ctrlKey || e.altKey) return;
-      const t = e.target as HTMLElement | null;
-      const inField = !!t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable);
+    const root = document.documentElement;
+    setShortcuts(root.dataset.shortcuts !== 'off');
 
-      if (e.key === '?' && !inField) {
-        e.preventDefault();
-        setOpen((v) => !v);
-        return;
-      }
-      if (e.key === 'Escape' && open) {
-        e.preventDefault();
-        setOpen(false);
-      }
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== '?' || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (root.dataset.shortcuts === 'off') return;
+      const t = e.target as HTMLElement | null;
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+      e.preventDefault();
+      if (dialog.current?.open) dialog.current.close();
+      else dialog.current?.showModal();
+    };
+    const onClick = (e: MouseEvent) => {
+      if ((e.target as Element | null)?.closest?.('[data-help]')) dialog.current?.showModal();
     };
     document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [open]);
+    document.addEventListener('click', onClick);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.removeEventListener('click', onClick);
+    };
+  }, []);
 
-  if (!open) return null;
+  const toggle = () => {
+    const next = !shortcuts;
+    setShortcuts(next);
+    if (next) delete document.documentElement.dataset.shortcuts;
+    else document.documentElement.dataset.shortcuts = 'off';
+    try {
+      const prefs = JSON.parse(localStorage.getItem(KEY) || '{}');
+      localStorage.setItem(KEY, JSON.stringify({ ...prefs, shortcuts: next }));
+    } catch {}
+  };
 
   return (
-    <div className="help-scrim" onClick={() => setOpen(false)}>
-      <div className="help-box" role="dialog" aria-modal="true" aria-label="Keyboard help" onClick={(e) => e.stopPropagation()}>
+    <dialog
+      ref={dialog}
+      className="help"
+      aria-labelledby="help-title"
+      onClick={(e) => { if (e.target === e.currentTarget) e.currentTarget.close(); }}
+    >
+      <div className="help-box">
         <div className="help-head">
-          <span className="help-title">// keyboard.help</span>
-          <button className="help-close" aria-label="close" onClick={() => setOpen(false)}>esc</button>
+          <h2 id="help-title">// keyboard.help</h2>
+          <button type="button" onClick={() => dialog.current?.close()}>close</button>
         </div>
 
-        <div className="help-body">
-          <div className="help-sect">
-            <div className="help-label">navigate</div>
-            <ul>
-              {menu.map((m) => (
-                <li key={m.key}>
-                  <kbd>{m.key}</kbd>
-                  <span className="help-desc">{m.label}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
+        <ul>
+          {menu.map((m) => (
+            <li key={m.key}><kbd>{m.key}</kbd>{m.label}</li>
+          ))}
+          <li><kbd>?</kbd>this help</li>
+        </ul>
 
-          <div className="help-sect">
-            <div className="help-label">general</div>
-            <ul>
-              <li><kbd>?</kbd><span className="help-desc">toggle this help</span></li>
-              <li><kbd>Esc</kbd><span className="help-desc">close overlays</span></li>
-            </ul>
-          </div>
+        <div className="help-foot">
+          <button type="button" role="switch" aria-checked={shortcuts} onClick={toggle}>
+            single-key shortcuts: {shortcuts ? 'on' : 'off'}
+          </button>
         </div>
-
-        <div className="help-foot">tap outside or press esc to dismiss</div>
       </div>
 
       <style>{`
-        .help-scrim {
-          position: fixed; inset: 0; z-index: 100;
-          background: color-mix(in oklab, var(--bg) 70%, transparent);
-          backdrop-filter: blur(3px);
-          display: flex; align-items: center; justify-content: center;
-          padding: 20px;
-          animation: helpIn .15s ease-out both;
-        }
-        @keyframes helpIn { from { opacity: 0; } to { opacity: 1; } }
-
-        .help-box {
-          width: min(520px, 100%);
-          background: var(--panel);
-          border: 1px solid var(--line);
+        .help {
+          width: min(440px, calc(100vw - 32px));
+          padding: 0;
+          border: 1px solid color-mix(in oklab, var(--accent) 40%, var(--line));
           border-radius: var(--radius-lg);
-          box-shadow: 0 20px 60px rgba(0,0,0,.5),
-                      0 0 0 1px color-mix(in oklab, var(--accent) 25%, transparent);
-          font-family: var(--mono-ui);
+          background: var(--panel);
           color: var(--ink);
-          overflow: hidden;
-          animation: helpBox .22s cubic-bezier(.2,.75,.25,1) both;
+          font-family: var(--mono-ui);
+          font-size: var(--t-s);
         }
-        @keyframes helpBox {
-          from { transform: translateY(6px) scale(.98); opacity: 0; }
-          to { transform: none; opacity: 1; }
-        }
-
+        .help::backdrop { background: rgba(0, 0, 0, .65); }
         .help-head {
           display: flex; align-items: center; justify-content: space-between;
-          padding: 10px 14px;
+          padding: 8px 8px 8px 16px;
           border-bottom: 1px solid var(--line);
           background: var(--panel-2);
         }
-        .help-title { font-size: 11px; color: var(--accent); letter-spacing: .1em; }
-        .help-close {
-          font-family: var(--mono-ui);
-          font-size: 10px;
-          padding: 2px 8px;
+        .help h2 { margin: 0; font-size: var(--t-s); font-weight: 400; color: var(--accent); }
+        .help button {
+          min-height: 38px;
+          padding: 0 14px;
           border: 1px solid var(--line);
+          border-radius: 3px;
           background: var(--panel);
-          color: var(--ink-muted);
-          border-radius: 2px;
+          color: var(--ink-dim);
+          font: inherit;
           cursor: pointer;
-          letter-spacing: .12em;
-          text-transform: uppercase;
         }
-        .help-close:hover { color: var(--accent); border-color: var(--accent); }
-
-        .help-body { padding: 18px 20px; display: flex; flex-direction: column; gap: 18px; }
-        .help-sect ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
-        .help-sect li {
-          display: grid; grid-template-columns: 36px 1fr;
-          gap: 12px;
-          align-items: center;
-          padding: 4px 0;
-          font-size: 12.5px;
-        }
-        .help-label {
-          font-size: 10px; color: var(--ink-muted);
-          letter-spacing: .18em; text-transform: uppercase;
-          margin-bottom: 8px;
-        }
-        .help-box kbd {
-          display: inline-flex; align-items: center; justify-content: center;
-          min-width: 28px; padding: 2px 6px;
-          background: var(--panel-2);
+        .help button:hover { color: var(--accent); border-color: var(--accent); }
+        .help ul { list-style: none; margin: 0; padding: 14px 16px; }
+        .help li { display: flex; align-items: center; gap: 14px; padding: 5px 0; }
+        .help kbd {
+          min-width: 32px;
+          padding: 2px 6px;
+          text-align: center;
           border: 1px solid var(--line);
           border-bottom-width: 2px;
           border-radius: 3px;
-          font-family: var(--mono-ui);
-          font-size: 11px;
-          color: var(--ink);
-        }
-        .help-desc { color: var(--ink-dim); }
-
-        .help-foot {
-          padding: 8px 14px;
-          border-top: 1px dashed var(--line);
           background: var(--panel-2);
-          font-size: 10px;
-          color: var(--ink-muted);
-          letter-spacing: .1em;
-          text-transform: uppercase;
-          text-align: center;
+          font: inherit;
         }
+        .help-foot { padding: 12px 16px; border-top: 1px dashed var(--line); }
       `}</style>
-    </div>
+    </dialog>
   );
 }

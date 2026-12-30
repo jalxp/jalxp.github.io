@@ -10,15 +10,19 @@ import { getCollection } from 'astro:content';
 import { readingTime } from '../utils/readingTime';
 
 const heroLines = [
-  { k: '$', v: 'whoami',                                           delay: 200 },
-  { k: ' ', v: 'joão aleixo — engineer / tinkerer',                o: 'accent' as const, delay: 700 },
-  { k: '$', v: 'cat ./intro.txt',                                  delay: 1500 },
-  { k: ' ', v: 'ios engineer by day. chronic tinkerer by night.', delay: 2100 },
-  { k: ' ', v: 'six years shipping mobile apps. many more breaking things for fun.', delay: 2700 },
-  { k: '$', v: 'ls ./rabbit-holes',                                delay: 3400, tab: 8 },
-  { k: ' ', v: 'homelab/   networks/   gamedev/   retro/   swift/', o: 'cyan' as const, delay: 4000 },
-  { k: '$', v: ' ',                                                delay: 4600 },
+  { k: '$', v: 'whoami' },
+  { k: ' ', v: 'joão aleixo — engineer / tinkerer', o: 'accent' as const },
+  { k: '$', v: 'cat ./intro.txt' },
+  { k: ' ', v: 'ios engineer by day. chronic tinkerer by night.' },
+  { k: ' ', v: 'six years shipping mobile apps. many more breaking things for fun.' },
+  { k: '$', v: 'ls ./rabbit-holes', tab: 8 },
+  { k: ' ', v: 'homelab/   networks/   gamedev/   retro/   swift/', o: 'cyan' as const },
 ];
+
+// the first three by `order`; archived ones stay on the projects page
+const projects = (await getCollection('projects', ({ data }) => !data.draft && data.status !== 'archived'))
+  .sort((a, b) => a.data.order - b.data.order)
+  .slice(0, 3);
 
 const posts = (await getCollection('writing', ({ data }) => !data.draft))
   .sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf())
@@ -33,10 +37,29 @@ const fmtDate = (d: Date) => {
 };
 ---
 <BaseLayout>
+  <noscript slot="head"><style is:inline>.tline.off { opacity: 1 !important; }</style></noscript>
   <div class="page-enter home">
     <TerminalHero client:load lines={heroLines} />
 
     <IntroBlock />
+
+    <section class="hp" aria-labelledby="hp-title">
+      <div class="hp-head">
+        <h2 id="hp-title">// projects</h2>
+        <a class="mp-more" href="/projects/">all projects →</a>
+      </div>
+      <ul>
+        {projects.map((p) => (
+          <li>
+            <a href={`/projects/${p.id}/`}>
+              <h3>{p.data.name}</h3>
+              <span class="hp-tag">{p.data.tagline}</span>
+              <span class="hp-status">{p.data.status}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
 
     <div class="home-grid">
       <MiniPanel title="// now">
@@ -56,9 +79,9 @@ const fmtDate = (d: Date) => {
         <div class="read">
           {reading.map((b) => (
             <div class="read-row">
-              <span class:list={['read-dot', b.status]} title={b.status} />
               <span class="read-title">{b.title}</span>
               <span class="read-author">{b.author}</span>
+              <span class:list={['read-status', b.status]}>{b.status}</span>
             </div>
           ))}
         </div>
@@ -77,7 +100,7 @@ const fmtDate = (d: Date) => {
                 <span class="p-meta">
                   <span class="p-read tabnum">{p.minutes}m</span>
                   {p.data.tags[0] && <span class="p-tag">#{p.data.tags[0]}</span>}
-                  <span class="p-arrow">→</span>
+                  <span class="p-arrow" aria-hidden="true">→</span>
                 </span>
               </a>
             </li>
@@ -87,18 +110,49 @@ const fmtDate = (d: Date) => {
     )}
 
     <div class="home-cta">
-      <Btn icon="◇" href="/projects/">what i'm building</Btn>
-      <Btn icon="◉" href="/about/">about</Btn>
       <Btn variant="primary" icon="→" href="/contact/">say hi</Btn>
-      <div class="home-cta-hint">
-        <span class="kbd">1-6</span> navigate
-      </div>
+      <Btn icon="◉" href="/about/">about</Btn>
     </div>
   </div>
 </BaseLayout>
 
 <style>
   .home { display: flex; flex-direction: column; gap: 22px; }
+  .home :global(.intro) { margin: 22px 0 14px; }
+
+  .hp { margin-bottom: 14px; }
+  .hp-head {
+    display: flex; align-items: center; justify-content: space-between;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--line);
+  }
+  .hp-head h2 {
+    margin: 0;
+    font-size: var(--t-xs); font-weight: 400;
+    color: var(--ink-muted);
+  }
+  .hp ul { list-style: none; margin: 0; padding: 0; }
+  .hp li + li { border-top: 1px dashed var(--line-soft); }
+  .hp li a {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 2px 16px;
+    align-items: baseline;
+    padding: 16px 0;
+    color: var(--ink-dim);
+    text-decoration: none;
+  }
+  .hp h3 {
+    margin: 0;
+    font-family: var(--mono-display);
+    font-size: var(--t-xl); font-weight: 400;
+    line-height: 1.25;
+    color: var(--ink);
+    transition: color .15s ease;
+  }
+  .hp li a:hover h3 { color: var(--accent); }
+  .hp-tag { grid-column: 1; font-size: var(--t-s); }
+  .hp-status { grid-column: 2; grid-row: 1; font-size: var(--t-xs); color: var(--accent); }
   .home-grid {
     display: grid;
     grid-template-columns: 1fr 1.3fr;
@@ -107,44 +161,38 @@ const fmtDate = (d: Date) => {
   @media (max-width: 900px) {
     .home-grid { grid-template-columns: 1fr; }
   }
-  .now { display: flex; flex-direction: column; gap: 6px; font-family: var(--mono-ui); font-size: 12px; }
+  .now { display: flex; flex-direction: column; gap: 10px; line-height: 1.55; font-family: var(--mono-ui); font-size: var(--t-s); }
   .now-row { display: grid; grid-template-columns: 90px 1fr; gap: 10px; }
   .now-row .k { color: var(--ink-muted); }
   .now-row .v { color: var(--ink); }
 
   .mp-more {
     font-family: var(--mono-ui);
-    font-size: 10px;
+    font-size: var(--t-xs);
     color: var(--accent);
-    letter-spacing: .1em;
-    text-transform: uppercase;
+    letter-spacing: .06em;
     text-decoration: none;
+    padding: 6px 0;
   }
   .mp-more:hover { text-decoration: underline; }
 
   .read { display: flex; flex-direction: column; }
   .read-row {
     display: grid;
-    grid-template-columns: 10px 1fr auto;
-    gap: 12px;
-    align-items: center;
-    padding: 7px 2px;
+    grid-template-columns: 1fr auto;
+    gap: 0 14px;
+    align-items: baseline;
+    padding: 8px 0;
     font-family: var(--mono-ui);
-    font-size: 12px;
+    font-size: var(--t-s);
+    line-height: 1.5;
   }
+  .read-row:first-child { padding-top: 0; }
   .read-row + .read-row { border-top: 1px dashed var(--line-soft); }
-  .read-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ink-muted); }
-  .read-dot.reading {
-    background: var(--accent);
-    box-shadow: 0 0 6px var(--accent);
-  }
-  .read-dot.queued { background: var(--ink-muted); opacity: .7; }
-  .read-dot.finished {
-    background: transparent;
-    border: 1px solid color-mix(in oklab, var(--accent) 40%, var(--line));
-  }
-  .read-title { color: var(--ink); letter-spacing: .01em; }
-  .read-author { color: var(--ink-muted); font-size: 10.5px; text-transform: uppercase; letter-spacing: .1em; }
+  .read-title { color: var(--ink); }
+  .read-author { grid-row: 2; color: var(--ink-muted); font-size: var(--t-xs); }
+  .read-status { font-size: var(--t-xs); color: var(--ink-muted); }
+  .read-status.reading { color: var(--accent); }
 
   .posts {
     list-style: none; margin: 0; padding: 0;
@@ -160,7 +208,7 @@ const fmtDate = (d: Date) => {
     text-decoration: none;
     color: var(--ink);
     font-family: var(--mono-ui);
-    font-size: 13px;
+    font-size: var(--t-s);
     border-radius: 2px;
     transition: background .15s ease, color .15s ease, padding .15s ease;
   }
@@ -170,11 +218,11 @@ const fmtDate = (d: Date) => {
     color: var(--accent);
   }
   .posts a:hover .p-arrow { transform: translateX(3px); }
-  .p-date { color: var(--ink-muted); font-size: 11px; }
+  .p-date { color: var(--ink-muted); font-size: var(--t-xs); }
   .p-title { color: var(--ink); letter-spacing: .01em; }
   .posts a:hover .p-title { color: var(--accent); }
-  .p-meta { display: flex; gap: 10px; align-items: center; font-size: 11px; color: var(--ink-muted); }
-  .p-tag { color: var(--accent); opacity: .8; }
+  .p-meta { display: flex; gap: 10px; align-items: center; font-size: var(--t-xs); color: var(--ink-muted); }
+  .p-tag { color: var(--accent); }
   .p-read { color: var(--ink-muted); }
   .p-arrow { color: var(--ink-muted); transition: transform .18s ease; }
 
@@ -195,11 +243,5 @@ const fmtDate = (d: Date) => {
     gap: 10px;
     flex-wrap: wrap;
     padding: 4px 0;
-  }
-  .home-cta-hint {
-    margin-left: auto;
-    font-family: var(--mono-ui);
-    font-size: 11px;
-    color: var(--ink-muted);
   }
 </style>

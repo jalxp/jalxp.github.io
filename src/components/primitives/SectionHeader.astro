@@ -11,9 +11,9 @@ const { kicker, num, title, subtitle } = Astro.props;
   <div class="sh-text">
     <div class="sh-kicker">{kicker}</div>
     <h1 class="sh-title">{title}</h1>
-    {subtitle && <div class="sh-sub">{subtitle}</div>}
+    {subtitle && <p class="sh-sub">{subtitle}</p>}
   </div>
-  <div class="sh-num">{num}</div>
+  <div class="sh-num" aria-hidden="true">{num}</div>
 </header>
 
 <style>
@@ -22,37 +22,37 @@ const { kicker, num, title, subtitle } = Astro.props;
     grid-template-columns: 1fr auto;
     align-items: end;
     gap: 24px;
-    padding: 20px 0 12px;
+    padding: 20px 0 18px;
     border-bottom: 1px dashed var(--line);
     margin-bottom: 4px;
   }
   .sh-kicker {
     font-family: var(--mono-ui);
-    font-size: 10px;
-    letter-spacing: .2em;
-    text-transform: uppercase;
+    font-size: var(--t-xs);
+    letter-spacing: .06em;
     color: var(--ink-muted);
     margin-bottom: 8px;
   }
   .sh-title {
     margin: 0;
     font-family: var(--mono-display);
-    font-size: 22px;
+    font-size: var(--t-2xl);
+    font-weight: 600;
     color: var(--ink);
-    letter-spacing: .02em;
+    letter-spacing: -.01em;
     line-height: 1.1;
   }
   .sh-sub {
-    margin-top: 4px;
+    margin: 8px 0 0;
     font-family: var(--mono-ui);
-    font-size: 12px;
+    font-size: var(--t-m);
     color: var(--ink-dim);
   }
   .sh-num {
     font-family: var(--mono-display);
-    font-size: 48px;
+    font-size: var(--t-2xl);
     color: var(--ink-muted);
-    opacity: .5;
+    opacity: .8;
     line-height: 1;
   }
 </style>

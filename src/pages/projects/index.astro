@@ -14,25 +14,26 @@ const kinds = ['all', ...new Set(projects.map((p) => p.data.kind))];
   <div class="page-enter projects">
     <SectionHeader
       kicker="// ls ~/projects"
-      num="02"
+      num="03"
       title="projects"
       subtitle="apps, scripts, boxes with blinking lights"
     />
 
     <Win title="projects.db" hasMenu>
       <div slot="menu" class="menu-row">
-        <span class="menu-item">File</span>
-        <span class="menu-item">View</span>
-        <div class="filt-group">
+        <div class="filt-group" role="group" aria-label="Show">
           {kinds.map((k) => (
             <button
-              class:list={['filt', { active: k === 'all' }]}
+              type="button"
+              class="filt"
+              aria-pressed={k === 'all' ? 'true' : 'false'}
               data-filter={k}
             >
               {k.replace('-', ' ')}
             </button>
           ))}
         </div>
+        <span class="filt-count" role="status">{projects.length} shown</span>
       </div>
 
       <div class="proj-list">
@@ -58,15 +59,16 @@ const kinds = ['all', ...new Set(projects.map((p) => p.data.kind))];
 <script is:inline>
   (() => {
     const buttons = document.querySelectorAll('.filt');
-    const rows = document.querySelectorAll('.pr');
+    const rows = [...document.querySelectorAll('.pr')];
+    const count = document.querySelector('.filt-count');
     buttons.forEach((b) => {
       b.addEventListener('click', () => {
         const target = b.getAttribute('data-filter');
-        buttons.forEach((x) => x.classList.toggle('active', x === b));
+        buttons.forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
         rows.forEach((r) => {
-          const show = target === 'all' || r.getAttribute('data-kind') === target;
-          r.style.display = show ? '' : 'none';
+          r.hidden = target !== 'all' && r.getAttribute('data-kind') !== target;
         });
+        count.textContent = `${rows.filter((r) => !r.hidden).length} shown`;
       });
     });
   })();
@@ -80,25 +82,25 @@ const kinds = ['all', ...new Set(projects.map((p) => p.data.kind))];
     gap: 14px;
     width: 100%;
   }
-  .menu-item { color: var(--ink-muted); cursor: default; }
-  .filt-group { margin-left: auto; display: flex; gap: 6px; flex-wrap: wrap; }
+  .filt-count { margin-left: auto; color: var(--ink-muted); white-space: nowrap; }
+  .filt-group { display: flex; gap: 6px; flex-wrap: wrap; }
   .filt {
     background: transparent;
     border: 1px solid var(--line-soft);
     color: var(--ink-dim);
-    padding: 2px 8px;
+    min-height: 34px;
+    padding: 0 12px;
     font-family: var(--mono-ui);
-    font-size: 11px;
+    font-size: var(--t-xs);
     border-radius: 2px;
     cursor: pointer;
-    text-transform: uppercase;
-    letter-spacing: .08em;
   }
   .filt:hover {
     color: var(--accent);
     border-color: color-mix(in oklab, var(--accent) 40%, var(--line));
   }
-  .filt.active {
+  @media (pointer: coarse) { .filt { min-height: 44px; } }
+  .filt[aria-pressed="true"] {
     color: var(--bg);
     background: var(--accent);
     border-color: var(--accent);

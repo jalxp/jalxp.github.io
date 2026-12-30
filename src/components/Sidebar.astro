@@ -9,108 +9,56 @@ const isActive = (href: string) => {
   const n = href.replace(/\/+$/, '') || '/';
   return n === '/' ? pathname === '/' : pathname === n || pathname.startsWith(n + '/');
 };
-
-const formatUptime = (sinceIso: string, now: Date) => {
-  const s = new Date(sinceIso);
-  let years = now.getFullYear() - s.getFullYear();
-  const anchor = new Date(s);
-  anchor.setFullYear(s.getFullYear() + years);
-  if (anchor > now) { years -= 1; anchor.setFullYear(s.getFullYear() + years); }
-  const days = Math.floor((now.getTime() - anchor.getTime()) / 86400000);
-  return `${years}y ${days}d`;
-};
-const uptimeInitial = formatUptime(author.since, new Date());
 ---
-<aside class="side" id="sidebar">
+<aside class="side" id="sidebar" aria-label="Sidebar">
   <div class="side-inner">
     <div class="side-head">
-      <div class="brand">
-        <span class="brand-mark">{author.avatar.mark}</span>
-        <div class="brand-meta">
-          <div class="brand-name">{author.name}</div>
-          <div class="brand-role">
-            <span class="dot" /> {author.role}
-          </div>
-        </div>
-      </div>
-
       <div class="portrait">
-        {author.avatar.image ? (
-          <img src={author.avatar.image} alt={author.name} />
-        ) : (
-          <svg viewBox="0 0 120 120" width="100%" height="100%" aria-hidden="true">
-            <defs>
-              <pattern id="scan-p" width="3" height="3" patternUnits="userSpaceOnUse">
-                <rect width="3" height="1.2" fill="rgba(0,0,0,.25)"/>
-              </pattern>
-              <linearGradient id="crt-g" x1="0" x2="0" y1="0" y2="1">
-                <stop offset="0" stop-color="var(--accent)" stop-opacity=".1"/>
-                <stop offset="1" stop-color="var(--accent)" stop-opacity=".25"/>
-              </linearGradient>
-            </defs>
-            <rect x="2" y="2" width="116" height="116" rx="4" fill="var(--panel-2)" stroke="var(--line)"/>
-            <rect x="2" y="2" width="116" height="116" rx="4" fill="url(#crt-g)"/>
-            <rect x="2" y="2" width="116" height="116" rx="4" fill="url(#scan-p)"/>
-            <text x="60" y="76"
-                  font-family="var(--mono-display), monospace"
-                  font-size="52" font-weight="700"
-                  fill="var(--accent)" text-anchor="middle"
-                  style="filter: drop-shadow(0 0 6px color-mix(in oklab, var(--accent) 55%, transparent));"
-            >{author.avatar.mark}</text>
-            <g stroke="var(--line)" stroke-width="1">
-              <line x1="2"   y1="12"  x2="12"  y2="12"/>
-              <line x1="12"  y1="2"   x2="12"  y2="12"/>
-              <line x1="108" y1="12"  x2="118" y2="12"/>
-              <line x1="108" y1="2"   x2="108" y2="12"/>
-              <line x1="2"   y1="108" x2="12"  y2="108"/>
-              <line x1="12"  y1="108" x2="12"  y2="118"/>
-              <line x1="108" y1="108" x2="118" y2="108"/>
-              <line x1="108" y1="108" x2="108" y2="118"/>
-            </g>
-          </svg>
-        )}
+        {author.avatar.image
+          ? <img src={author.avatar.image} alt={author.name} />
+          : <span class="mark" aria-hidden="true">{author.avatar.mark}</span>}
       </div>
+      <div class="brand-name">{author.name}</div>
+      <div class="brand-role"><span class="dot" aria-hidden="true" /> {author.role}</div>
     </div>
 
-    <div class="side-nav">
-      <div class="side-label"><span>NAVIGATE</span></div>
+    <nav class="side-nav" aria-label="Main">
+      <div class="side-label" aria-hidden="true"><span>navigate</span></div>
       <ul>
         {site.menu.map((item) => (
           <li>
-            <a class:list={['nav-btn', { active: isActive(item.href) }]} href={item.href}>
-              <span class="nav-arrow">{isActive(item.href) ? '▸' : ' '}</span>
+            <a
+              class:list={['nav-btn', { active: isActive(item.href) }]}
+              href={item.href}
+              aria-current={isActive(item.href) ? 'page' : undefined}
+            >
+              <span class="nav-arrow" aria-hidden="true">{isActive(item.href) ? '▸' : ' '}</span>
               <span class="nav-label">{item.label}</span>
-              <span class="nav-key">[{item.key}]</span>
+              <span class="nav-key" aria-hidden="true">[{item.key}]</span>
             </a>
           </li>
         ))}
       </ul>
-    </div>
+    </nav>
 
     <div class="side-sys">
-      <div class="side-label"><span>SYSTEM</span></div>
-      <div class="sys-rows">
-        <div class="sys-line"><span class="k">DATE</span><span class="v tabnum" id="sb-date">----.--.--</span></div>
-        <div class="sys-line"><span class="k">TIME</span><span class="v tabnum" id="sb-time">--:--:--</span></div>
-        <div class="sys-line"><span class="k">ZONE</span><span class="v">WET/UTC+0</span></div>
-      </div>
-      <div class="sys-grid">
-        <div class="sys-cell"><span class="k">SHELL</span><span class="v">zsh</span></div>
-        <div class="sys-cell"><span class="k">BYTES</span><span class="v tabnum" id="sb-bytes">—</span></div>
-        <div class="sys-cell"><span class="k">UPTIME</span><span class="v tabnum" id="sb-uptime" data-since={author.since}>{uptimeInitial}</span></div>
-        <div class="sys-cell"><span class="k">LOAD</span><span class="v tabnum" id="sb-load">—</span></div>
-      </div>
+      <div class="side-label" aria-hidden="true"><span>system</span></div>
+      <dl>
+        <div><dt>coimbra</dt><dd class="tabnum" id="sb-time" data-tz={author.timezone}>--:--</dd></div>
+        <div><dt>uptime</dt><dd class="tabnum" id="sb-uptime" data-since={author.since}>—</dd></div>
+        <div><dt>loaded</dt><dd class="tabnum" id="sb-load">—</dd></div>
+      </dl>
     </div>
 
     <div class="side-theme">
-      <div class="side-label"><span>THEME</span></div>
+      <div class="side-label" aria-hidden="true"><span>theme</span></div>
       <SidebarTheme />
     </div>
 
     <div class="side-foot">
       {author.socials.map((s) => (
         <a class="icon-btn" href={s.url} title={s.name} aria-label={s.name} target={s.url.startsWith('http') ? '_blank' : undefined} rel={s.url.startsWith('http') ? 'noopener noreferrer' : undefined}>
-          <SocialIcon name={s.name} size={14} />
+          <SocialIcon name={s.name} size={18} />
         </a>
       ))}
     </div>
@@ -119,83 +67,41 @@ const uptimeInitial = formatUptime(author.since, new Date());
 
 <script is:inline>
   (() => {
-    const $date = document.getElementById('sb-date');
     const $time = document.getElementById('sb-time');
     const $uptime = document.getElementById('sb-uptime');
-    const $bytes = document.getElementById('sb-bytes');
     const $load = document.getElementById('sb-load');
-    if (!$date || !$time) return;
-    const pad = (n) => String(n).padStart(2, '0');
+    if (!$time || !$uptime || !$load) return;
 
-    const tickUptime = () => {
-      if (!$uptime) return;
-      const since = $uptime.dataset.since;
-      if (!since) return;
-      const s = new Date(since);
+    // João's clock, not the visitor's. Lisbon is WET in winter and WEST in summer.
+    const timeZone = $time.dataset.tz;
+    const clock = new Intl.DateTimeFormat('en-GB', { timeZone, hour: '2-digit', minute: '2-digit' });
+    const offset = new Intl.DateTimeFormat('en-GB', { timeZone, timeZoneName: 'shortOffset' });
+    const tick = () => {
       const now = new Date();
-      let years = now.getFullYear() - s.getFullYear();
-      const anchor = new Date(s);
-      anchor.setFullYear(s.getFullYear() + years);
-      if (anchor > now) { years -= 1; anchor.setFullYear(s.getFullYear() + years); }
-      const days = Math.floor((now - anchor) / 86400000);
-      $uptime.textContent = `${years}y ${days}d`;
+      const summer = offset.formatToParts(now).some((p) => p.type === 'timeZoneName' && p.value.includes('+1'));
+      $time.textContent = `${clock.format(now)} ${summer ? 'WEST' : 'WET'}`;
+
+      const since = new Date($uptime.dataset.since);
+      const anchor = new Date(since);
+      anchor.setFullYear(now.getFullYear());
+      if (anchor > now) anchor.setFullYear(now.getFullYear() - 1);
+      $uptime.textContent = `${anchor.getFullYear() - since.getFullYear()}y ${Math.floor((now - anchor) / 86400000)}d`;
     };
 
-    const fmtBytes = (n) => {
-      if (n < 1024) return `${n}B`;
-      if (n < 1024 * 1024) return `${Math.round(n / 1024)}kB`;
-      return `${(n / (1024 * 1024)).toFixed(1)}MB`;
-    };
-    const tickBytes = () => {
-      if (!$bytes || !window.performance || !performance.getEntriesByType) return;
-      let total = 0;
-      const sum = (e) => { total += e.transferSize || e.encodedBodySize || 0; };
-      performance.getEntriesByType('navigation').forEach(sum);
-      performance.getEntriesByType('resource').forEach(sum);
-      $bytes.textContent = total > 0 ? fmtBytes(total) : 'cached';
-    };
-
-    const fmtMs = (ms) => {
-      if (ms < 1000) return `${Math.round(ms)}ms`;
-      return `${(ms / 1000).toFixed(2)}s`;
-    };
-    const tickLoad = () => {
-      if (!$load || !window.performance || !performance.getEntriesByType) return;
+    const measure = () => {
       const nav = performance.getEntriesByType('navigation')[0];
       if (!nav) return;
-      const t = nav.loadEventEnd || nav.domComplete;
-      if (t > 0) $load.textContent = fmtMs(t);
-    };
-
-    const tick = () => {
-      const d = new Date();
-      $date.textContent = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-      $time.textContent = `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+      const bytes = [nav, ...performance.getEntriesByType('resource')]
+        .reduce((sum, e) => sum + (e.transferSize || e.encodedBodySize || 0), 0);
+      const ms = Math.round(nav.loadEventEnd || nav.domComplete);
+      $load.textContent = `${Math.round(bytes / 1024)}kB in ${ms < 1000 ? `${ms}ms` : `${(ms / 1000).toFixed(1)}s`}`;
     };
 
     tick();
-    tickUptime();
-    setInterval(tick, 1000);
-    setInterval(tickUptime, 60_000);
-
-    // bytes/load are only knowable after resources finish — wait for `load`,
-    // then tick once more to catch late-completing entries (e.g. fonts).
-    if (document.readyState === 'complete') {
-      tickBytes();
-      tickLoad();
-      setTimeout(() => { tickBytes(); tickLoad(); }, 500);
-    } else {
-      window.addEventListener('load', () => {
-        tickBytes();
-        tickLoad();
-        setTimeout(() => { tickBytes(); tickLoad(); }, 500);
-      });
-    }
-
-    // background tabs throttle setInterval — re-tick on return to avoid drift
-    document.addEventListener('visibilitychange', () => {
-      if (!document.hidden) { tick(); tickUptime(); }
-    });
+    setInterval(tick, 10_000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); });
+    if (document.readyState === 'complete') measure();
+    else window.addEventListener('load', () => setTimeout(measure, 300));
   })();
 </script>
 
@@ -211,69 +117,53 @@ const uptimeInitial = formatUptime(author.since, new Date());
   }
   .side-inner {
     flex: 1;
-    padding: 22px 20px;
-    display: flex; flex-direction: column; gap: 22px;
+    padding: 18px 20px;
+    display: flex; flex-direction: column; gap: 18px;
     min-width: 0;
     overflow-y: auto;
-    scrollbar-gutter: stable;
   }
-
-  .side-head { display: flex; flex-direction: column; gap: 14px; }
-  .brand { display: flex; align-items: center; gap: 14px; min-width: 0; }
-  .brand-mark {
-    font-family: var(--mono-display), ui-monospace, monospace;
-    font-size: 24px;
-    color: var(--accent);
-    text-shadow: 0 0 6px color-mix(in oklab, var(--accent) 55%, transparent);
-    line-height: 1;
-    flex-shrink: 0;
-    padding: 4px 8px;
-    border: 1px solid var(--line);
-    border-radius: 3px;
-    background: var(--panel);
-  }
-  .brand-meta { min-width: 0; overflow: hidden; }
-  .brand-name {
-    font-family: var(--mono-ui); font-size: 13px; font-weight: 700;
-    color: var(--ink); letter-spacing: .02em;
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-  }
-  .brand-role {
-    font-family: var(--mono-ui); font-size: 11px; color: var(--ink-dim);
-    display: flex; align-items: center; gap: 6px; margin-top: 2px;
-  }
-  .brand-role .dot {
-    display: inline-block; width: 6px; height: 6px; border-radius: 50%;
-    background: var(--accent);
-    box-shadow: 0 0 6px var(--accent);
-    animation: sb-pulse 1.8s ease-in-out infinite;
-  }
-  @keyframes sb-pulse { 50% { opacity: .4; transform: scale(.8); } }
 
   .portrait {
-    width: 100%;
-    aspect-ratio: 1 / 1;
+    height: 104px;
     border: 1px solid var(--line);
     border-radius: 4px;
-    background: var(--panel);
-    padding: 4px;
-    position: relative;
+    display: flex; align-items: center; justify-content: center;
     overflow: hidden;
+    background:
+      repeating-linear-gradient(rgba(0, 0, 0, .28) 0 1.5px, transparent 1.5px 4px),
+      color-mix(in oklab, var(--accent) 16%, var(--panel-2));
   }
-  .portrait img {
-    width: 100%; height: 100%;
-    object-fit: cover;
-    border-radius: 3px;
-    filter: contrast(1.05) saturate(.9);
+  :global(html[data-theme="light"]) .portrait {
+    background: color-mix(in oklab, var(--accent) 9%, var(--panel-2));
+  }
+  .portrait img { width: 100%; height: 100%; object-fit: cover; }
+  .mark {
+    font-family: var(--mono-display);
+    font-size: 60px; font-weight: 600; line-height: 1;
+    color: var(--accent);
+    text-shadow: 0 0 12px color-mix(in oklab, var(--accent) 55%, transparent);
+  }
+  :global(html[data-theme="light"]) .mark { text-shadow: none; }
+  .brand-name {
+    margin-top: 12px;
+    font-family: var(--mono-ui); font-size: var(--t-m); font-weight: 600; line-height: 1.4;
+    color: var(--ink);
+  }
+  .brand-role {
+    font-family: var(--mono-ui); font-size: var(--t-s); line-height: 1.4; color: var(--ink-dim);
+    display: flex; align-items: center; gap: 8px;
+  }
+  .dot {
+    width: 7px; height: 7px; border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 6px var(--accent);
   }
 
   .side-label {
     font-family: var(--mono-ui);
-    font-size: 10px;
+    font-size: var(--t-xs); line-height: 1.4;
     color: var(--ink-muted);
-    letter-spacing: .22em;
-    text-transform: uppercase;
-    margin-bottom: 10px;
+    margin-bottom: 8px;
     display: flex; align-items: center; gap: 8px;
   }
   .side-label::before, .side-label::after {
@@ -283,106 +173,76 @@ const uptimeInitial = formatUptime(author.since, new Date());
 
   .side-nav ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
   .nav-btn {
-    width: 100%;
-    display: grid; grid-template-columns: 16px 1fr auto; gap: 8px;
+    display: grid; grid-template-columns: 14px 1fr auto; gap: 8px;
     align-items: center;
-    padding: 7px 10px;
-    background: transparent; border: 1px solid transparent;
+    min-height: 38px;
+    padding: 0 10px;
+    border: 1px solid transparent;
+    border-radius: 3px;
     color: var(--ink-dim);
-    font-family: var(--mono-ui); font-size: 13px;
-    cursor: pointer; border-radius: 3px;
-    text-align: left;
+    font-family: var(--mono-ui); font-size: var(--t-s);
     text-decoration: none;
-    transition: all .15s ease;
+    transition: color .15s ease, background .15s ease, border-color .15s ease;
   }
   .nav-btn:hover {
     color: var(--ink);
     background: var(--panel);
-    border-color: var(--line-soft);
+    border-color: var(--line);
   }
   .nav-btn.active {
     color: var(--accent);
     background: color-mix(in oklab, var(--accent) 10%, var(--panel));
     border-color: color-mix(in oklab, var(--accent) 40%, var(--line));
-    text-shadow: 0 0 6px color-mix(in oklab, var(--accent) 45%, transparent);
   }
-  .nav-btn .nav-arrow { color: var(--accent); width: 12px; font-size: 11px; white-space: pre; }
-  .nav-btn .nav-key {
-    font-size: 10px; color: var(--ink-muted);
-    border: 1px solid var(--line-soft);
-    padding: 1px 4px; border-radius: 2px;
-  }
-  .nav-btn.active .nav-key {
-    border-color: color-mix(in oklab, var(--accent) 40%, var(--line));
-    color: var(--accent);
-  }
+  .nav-arrow { color: var(--accent); white-space: pre; }
+  .nav-key { font-size: var(--t-xs); color: var(--ink-muted); }
+  .nav-btn.active .nav-key { color: var(--accent); }
 
-  .side-sys {
-    display: flex; flex-direction: column; gap: 12px;
-    font-family: var(--mono-ui); font-size: 11px;
-  }
-  .sys-rows { display: flex; flex-direction: column; gap: 2px; }
-  .sys-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 2px 10px;
-  }
-  .sys-line {
-    display: grid; grid-template-columns: 48px 1fr; gap: 10px;
-    min-width: 0;
-  }
-  .sys-cell {
-    display: grid; grid-template-columns: 44px 1fr; gap: 8px;
-    min-width: 0;
-  }
-  .sys-line .k, .sys-cell .k {
-    color: var(--ink-muted); letter-spacing: .1em;
-  }
-  .sys-line .v, .sys-cell .v {
-    color: var(--ink-dim);
-    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-  }
-  .tabnum { font-variant-numeric: tabular-nums; }
+  .side-sys dl { margin: 0; font-family: var(--mono-ui); font-size: var(--t-xs); line-height: 1.7; }
+  .side-sys dl div { display: grid; grid-template-columns: 72px 1fr; gap: 10px; }
+  .side-sys dt { color: var(--ink-muted); }
+  .side-sys dd { margin: 0; color: var(--ink-dim); white-space: nowrap; }
 
   .side-foot {
     margin-top: auto;
     display: flex; gap: 8px;
-    padding-top: 10px;
+    padding-top: 14px;
     border-top: 1px dashed var(--line);
   }
   .icon-btn {
-    width: 28px; height: 28px;
+    width: 40px; height: 40px;
     display: flex; align-items: center; justify-content: center;
     border: 1px solid var(--line);
-    color: var(--ink-dim);
-    font-family: var(--mono-ui); font-size: 12px;
-    text-decoration: none;
     border-radius: 3px;
-    transition: all .15s ease;
+    color: var(--ink-dim);
+    transition: color .15s ease, border-color .15s ease;
   }
-  .icon-btn:hover {
-    color: var(--accent); border-color: var(--accent);
-    box-shadow: 0 0 10px color-mix(in oklab, var(--accent) 30%, transparent);
-  }
+  .icon-btn:hover { color: var(--accent); border-color: var(--accent); }
 
   @media (max-width: 900px) {
+    /* a drawer under the top bar. hidden, not only moved away, so a
+       closed menu is out of reach of the Tab key and of screen readers */
     .side {
+      top: var(--top-h);
       width: min(86vw, 320px);
       transform: translateX(-100%);
-      transition: transform .22s ease;
-      box-shadow: 6px 0 24px color-mix(in oklab, black 40%, transparent);
+      visibility: hidden;
+      transition: transform .22s ease, visibility 0s .22s;
     }
-    :global(body.sb-open) .side { transform: translateX(0); }
+    :global(body.sb-open) .side { transform: none; visibility: visible; transition: transform .22s ease; }
+    .nav-btn { min-height: 46px; }
+    .icon-btn { width: 46px; height: 46px; }
+    .portrait { display: none; }
+    .brand-name { margin-top: 0; }
+  }
 
-    /* taller touch targets for thumb navigation */
-    .side-inner { padding: 24px 20px; gap: 26px; }
-    .side-nav ul { gap: 4px; }
-    .nav-btn { padding: 11px 12px; font-size: 14px; }
-    .nav-btn .nav-arrow { font-size: 12px; }
-    .nav-btn .nav-key { font-size: 11px; padding: 2px 5px; }
-    .side-sys { font-size: 12px; }
-    .sys-rows, .sys-grid { gap: 4px 10px; }
-    .sys-line, .sys-cell { padding: 2px 0; }
-    .icon-btn { width: 34px; height: 34px; }
+  /* laptops with little height */
+  @media (min-width: 901px) and (max-height: 800px) {
+    .side-inner { padding: 12px 20px; gap: 12px; }
+    .portrait { height: 72px; }
+    .mark { font-size: 42px; }
+    .brand-name { margin-top: 8px; }
+    .side-label { margin-bottom: 4px; }
+    .nav-btn { min-height: 34px; }
   }
 </style>

@@ -26,20 +26,20 @@ const fmtDate = (d: Date) => {
     />
 
     <Win title="writing.log" hasFooter>
-      <div slot="footer">
+      <Fragment slot="footer">
         <span>{posts.length} entries</span>
-        <span><a href="/rss.xml">RSS</a></span>
-      </div>
+        <span><a class="rss" href="/rss.xml">RSS</a></span>
+      </Fragment>
       <ul class="posts">
         {posts.map((p) => (
           <li>
             <a href={`/writing/${p.id}/`}>
               <span class="p-date tabnum">{fmtDate(p.data.pubDate)}</span>
-              <span class="p-title">{p.data.title}</span>
+              <h2 class="p-title">{p.data.title}</h2>
               <span class="p-meta">
                 <span class="p-read tabnum">{p.minutes}m</span>
                 {p.data.tags[0] && <span class="p-tag">#{p.data.tags[0]}</span>}
-                <span class="p-arrow">→</span>
+                <span class="p-arrow" aria-hidden="true">→</span>
               </span>
             </a>
             <p class="p-desc">{p.data.description}</p>
@@ -51,6 +51,7 @@ const fmtDate = (d: Date) => {
 </BaseLayout>
 
 <style>
+  .rss { display: inline-block; padding: 4px 8px; margin: -4px -8px; }
   .writing-index { display: flex; flex-direction: column; gap: 20px; }
   .posts {
     list-style: none;
@@ -68,7 +69,7 @@ const fmtDate = (d: Date) => {
     text-decoration: none;
     color: var(--ink);
     font-family: var(--mono-ui);
-    font-size: 13px;
+    font-size: var(--t-s);
     transition: background .15s ease, padding .15s ease;
     border-radius: 2px;
   }
@@ -78,24 +79,23 @@ const fmtDate = (d: Date) => {
     color: var(--accent);
   }
   .posts a:hover .p-arrow { color: var(--accent); transform: translateX(3px); }
-  .p-date { color: var(--ink-muted); font-size: 11px; }
-  .p-title { color: var(--ink); letter-spacing: .01em; }
+  .p-date { color: var(--ink-muted); font-size: var(--t-xs); }
+  .p-title { margin: 0; font-size: var(--t-l); font-weight: 600; line-height: 1.4; color: var(--ink); }
   .posts a:hover .p-title { color: var(--accent); }
-  .p-meta { display: flex; gap: 10px; align-items: center; font-size: 11px; color: var(--ink-muted); }
-  .p-tag { color: var(--accent); opacity: .8; }
+  .p-meta { display: flex; gap: 10px; align-items: center; font-size: var(--t-xs); color: var(--ink-muted); }
+  .p-tag { color: var(--accent); }
   .p-read { color: var(--ink-muted); }
   .p-arrow { transition: transform .18s ease; }
   .p-desc {
     margin: 6px 0 0 114px;
     font-family: var(--mono-body);
-    font-size: 12.5px;
+    font-size: var(--t-s);
     color: var(--ink-dim);
     max-width: 64ch;
     line-height: 1.6;
   }
   @media (max-width: 700px) {
     .p-desc { margin-left: 0; }
-    .posts a { grid-template-columns: 80px 1fr; }
-    .p-meta { display: none; }
+    .posts a { grid-template-columns: 1fr; gap: 4px; }
   }
 </style>
