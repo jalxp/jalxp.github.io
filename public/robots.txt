@@ -1,4 +1,8 @@
+#   [o_o]   hello, robot. come in, look around, take your time.
+#   /|_|\   there is a note for you at /llms.txt, and the credits are in /humans.txt.
+#    d b    please be gentle with the server. it is doing its best.
+
 User-agent: *
 Allow: /
 
-Sitemap: https://joaoaleixo.com/sitemap-index.xml
+Sitemap: https://www.joaoaleixo.com/sitemap-index.xml

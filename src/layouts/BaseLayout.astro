@@ -49,6 +49,18 @@ const matched = site.menu.find((m) => {
 const crumbSeg = matched?.label ?? pathname.split('/').filter(Boolean).pop() ?? 'home';
 ---
 <!DOCTYPE html>
+<!--
+
+    {ja}   olá, fellow reader of sources.
+
+    no secrets in here, only html. the fun is in the terminal on the home page.
+    since you looked: type "rabbit" there.
+
+    /humans.txt   the credits
+    /llms.txt     for the robots
+    /rss.xml      the writing, without me around it
+
+-->
 <html lang={site.lang} data-theme={theme} data-accent={accent}>
   <head>
     <meta charset="UTF-8" />
@@ -60,6 +72,8 @@ const crumbSeg = matched?.label ?? pathname.split('/').filter(Boolean).pop() ?? 
     <link rel="canonical" href={canonical} />
     <link rel="sitemap" href="/sitemap-index.xml" />
     <link rel="alternate" type="application/rss+xml" title={`${site.title} — writing`} href="/rss.xml" />
+    <link rel="author" type="text/plain" href="/humans.txt" />
+    <link rel="alternate" type="text/plain" title="llms.txt, a map of this site for language models" href="/llms.txt" />
 
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
@@ -148,6 +162,8 @@ const crumbSeg = matched?.label ?? pathname.split('/').filter(Boolean).pop() ?? 
     </div>
 
     <HelpOverlay client:only="react" menu={site.menu} />
+
+    <script>import '../scripts/hello';</script>
 
     <script is:inline>
       /* stagger .win/.term grow-down reveal in document order */
