@@ -12,11 +12,6 @@ import { readingTime } from '../utils/readingTime';
 const heroLines = [
   { k: '$', v: 'whoami' },
   { k: ' ', v: 'joão aleixo — engineer / tinkerer', o: 'accent' as const },
-  { k: '$', v: 'cat ./intro.txt' },
-  { k: ' ', v: 'ios engineer by day. chronic tinkerer by night.' },
-  { k: ' ', v: 'six years shipping mobile apps. many more breaking things for fun.' },
-  { k: '$', v: 'ls ./rabbit-holes', tab: 8 },
-  { k: ' ', v: 'homelab/   networks/   gamedev/   retro/   swift/', o: 'cyan' as const },
 ];
 
 // the first three by `order`; archived ones stay on the projects page
@@ -37,9 +32,9 @@ const fmtDate = (d: Date) => {
 };
 ---
 <BaseLayout>
-  <noscript slot="head"><style is:inline>.tline.off { opacity: 1 !important; }</style></noscript>
+  <noscript slot="head"><style is:inline>.tline.off { opacity: 1 !important; } .tkeys { display: none !important; } .term-body { height: auto !important; min-height: 0 !important; }</style></noscript>
   <div class="page-enter home">
-    <TerminalHero client:load lines={heroLines} daily />
+    <TerminalHero client:load lines={heroLines} />
 
     <IntroBlock />
 
