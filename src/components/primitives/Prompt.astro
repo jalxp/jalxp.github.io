@@ -5,9 +5,9 @@ interface Props {
 const { cmd } = Astro.props;
 ---
 <div class="prompt">
-  <span class="ps1">$</span>
+  <span class="ps1" aria-hidden="true">$</span>
   <span class="cmd">{cmd}</span>
-  <span class="caret" />
+  <span class="caret" aria-hidden="true" />
 </div>
 
 <style>
@@ -16,7 +16,7 @@ const { cmd } = Astro.props;
     align-items: center;
     gap: 8px;
     font-family: var(--mono-body);
-    font-size: 13px;
+    font-size: var(--t-s);
     color: var(--ink);
   }
   .ps1 { color: var(--accent); }
@@ -26,7 +26,7 @@ const { cmd } = Astro.props;
     width: 1ch;
     height: 1.1em;
     background: var(--accent);
-    animation: blink 1s steps(2) infinite;
+    animation: blink 1s steps(2) 4;
   }
   @keyframes blink {
     50% { opacity: 0; }

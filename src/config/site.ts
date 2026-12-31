@@ -31,7 +31,6 @@ export const site = {
   defaults: {
     accent: 'amber',     // green | amber | red | blue | purple | mono
     theme: 'dark',       // dark | light
-    fontpair: 'plex',    // space | plex | jet
     scanlines: true,
   },
 } as const;

@@ -8,14 +8,28 @@ html, body {
   background: var(--bg);
   color: var(--ink);
   font-family: var(--mono-body);
-  font-size: 15px;
-  line-height: 1.75;
+  font-size: var(--t-m);
+  line-height: 1.7;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
 
 a { color: var(--accent); text-decoration: none; }
 a:hover { text-decoration: underline; }
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+/* read out by screen readers, not drawn */
+.sr-only {
+  position: absolute;
+  width: 1px; height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
 
 .tabnum { font-variant-numeric: tabular-nums; }
 
@@ -31,7 +45,8 @@ a:hover { text-decoration: underline; }
 /* window grow-down reveal — staggered via inline delay in BaseLayout */
 .win, .term {
   transform-origin: top center;
-  animation: winIn .34s cubic-bezier(.2,.75,.25,1) both;
+  /* backwards, not both: a clip-path left behind would cut off the glow */
+  animation: winIn .34s cubic-bezier(.2,.75,.25,1) backwards;
 }
 @keyframes winIn {
   from {
@@ -46,11 +61,8 @@ a:hover { text-decoration: underline; }
   to {
     opacity: 1;
     transform: scaleY(1) translateY(0);
-    clip-path: inset(0 0 0 0);
+    clip-path: inset(-60px);
   }
-}
-@media (prefers-reduced-motion: reduce) {
-  .win, .term { animation: none; }
 }
 
 /* scanlines overlay (opt-in via body class).
@@ -67,13 +79,6 @@ body.scanlines::before {
     rgba(0,0,0,.6) 0 1px,
     transparent 1px 3px
   );
-  animation: flicker 8s infinite;
-}
-@keyframes flicker {
-  0%, 100% { opacity: 1; }
-  48% { opacity: .97; }
-  50% { opacity: .94; }
-  52% { opacity: .97; }
 }
 @media (max-width: 900px) {
   /* scanlines read much heavier on small, dense screens — halve the overlay */
@@ -87,7 +92,7 @@ body.scanlines::before {
   border: 1px solid var(--line);
   border-radius: var(--radius-sm);
   font-family: var(--mono-ui);
-  font-size: 10px;
+  font-size: var(--t-xs);
   color: var(--ink-dim);
   letter-spacing: .06em;
 }
@@ -104,6 +109,16 @@ body.scanlines::before {
   border-radius: 3px;
   background: var(--panel);
   color: var(--ink-dim);
-  font-size: 10px;
+  font-size: var(--t-xs);
   font-family: var(--mono-ui);
+}
+
+/* the visitor asked for less motion: show every end state at once */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition: none !important;
+  }
 }

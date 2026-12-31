@@ -1,6 +1,5 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import Win from '../../components/primitives/Win.astro';
 import { getCollection, render } from 'astro:content';
 
 export async function getStaticPaths() {
@@ -16,13 +15,13 @@ const d = project.data;
   <article class="page-enter project">
     <header class="proj-head">
       <nav class="proj-kicker" aria-label="breadcrumb">
-        <span class="sep">//</span>
+        <span class="sep" aria-hidden="true">//</span>
         <a href="/projects/">projects</a>
-        <span class="sep">/</span>
-        <span class="crumb-current">{project.id}</span>
+        <span class="sep" aria-hidden="true">/</span>
+        <span class="crumb-current" aria-current="page">{project.id}</span>
       </nav>
       <h1 class="proj-title">{d.name}</h1>
-      <div class="proj-tag">— {d.tagline}</div>
+      <p class="proj-tag">{d.tagline}</p>
 
       <div class="proj-meta">
         <span class="proj-year tabnum">{d.year}</span>
@@ -43,11 +42,9 @@ const d = project.data;
       )}
     </header>
 
-    <Win title={`${project.id}.md`}>
-      <div class="prose">
-        <Content />
-      </div>
-    </Win>
+    <div class="prose">
+      <Content />
+    </div>
 
     <footer class="proj-foot">
       <a href="/projects/">← all projects</a>
@@ -57,19 +54,18 @@ const d = project.data;
 
 <style>
   .project { display: flex; flex-direction: column; gap: 24px; }
-  .proj-head { padding: 28px 0 8px; display: flex; flex-direction: column; gap: 10px; }
+  .proj-head { padding: 20px 0 24px; border-bottom: 1px dashed var(--line); display: flex; flex-direction: column; gap: 10px; }
   .proj-kicker {
     font-family: var(--mono-ui);
-    font-size: 10px;
-    letter-spacing: .2em;
-    text-transform: uppercase;
+    font-size: var(--t-xs);
+    letter-spacing: .06em;
     color: var(--ink-muted);
     display: inline-flex;
     gap: 6px;
     align-items: center;
   }
-  .proj-kicker .sep { opacity: .6; }
   .proj-kicker a {
+    padding: 4px 0;
     color: var(--ink-muted);
     text-decoration: none;
     border-bottom: 1px dashed transparent;
@@ -83,23 +79,22 @@ const d = project.data;
   .proj-title {
     margin: 0;
     font-family: var(--mono-display);
-    font-size: 34px;
+    font-size: var(--t-2xl);
     color: var(--ink);
     line-height: 1.1;
   }
-  .proj-tag { font-family: var(--mono-ui); font-size: 14px; color: var(--ink-dim); }
+  .proj-tag { margin: 0; font-family: var(--mono-ui); font-size: var(--t-m); color: var(--ink-dim); }
 
   .proj-meta { display: flex; gap: 12px; align-items: center; margin-top: 6px; }
-  .proj-year { font-family: var(--mono-ui); font-size: 12px; color: var(--ink-muted); }
+  .proj-year { font-family: var(--mono-ui); font-size: var(--t-s); color: var(--ink-muted); }
   .proj-status {
     display: inline-flex; align-items: center; gap: 6px;
     padding: 3px 8px;
     border: 1px solid var(--line);
     border-radius: 2px;
     font-family: var(--mono-ui);
-    font-size: 10px;
-    text-transform: uppercase;
-    letter-spacing: .12em;
+    font-size: var(--t-xs);
+    letter-spacing: .06em;
   }
   .proj-status .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--ink-muted); }
   .s-shipping, .s-live {
@@ -117,8 +112,9 @@ const d = project.data;
   .s-beta .dot, .s-wip .dot, .s-in-progress .dot { background: var(--amber); }
 
   .proj-tech { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px; }
-  .proj-links { display: flex; gap: 16px; margin-top: 6px; font-family: var(--mono-ui); font-size: 12px; }
+  .proj-links { display: flex; gap: 16px; margin-top: 6px; font-family: var(--mono-ui); font-size: var(--t-s); }
   .proj-links a {
+    padding: 6px 0;
     color: var(--ink-dim);
     text-decoration: none;
     border-bottom: 1px dashed var(--line);
@@ -128,22 +124,23 @@ const d = project.data;
     border-bottom-color: var(--accent);
   }
 
-  .prose { font-family: var(--mono-body); font-size: 14px; line-height: 1.8; color: var(--ink-dim); max-width: 72ch; }
+  .prose { font-family: var(--mono-body); font-size: var(--t-m); line-height: 1.8; color: var(--ink-dim); max-width: 72ch; }
   .prose :global(h2) {
     margin: 28px 0 12px;
     font-family: var(--mono-display);
-    font-size: 18px;
+    font-size: var(--t-l);
     color: var(--ink);
   }
-  .prose :global(h2::before) { content: '// '; color: var(--accent); opacity: .7; }
+  .prose :global(h2::before) { content: '// '; content: '// ' / ''; color: var(--accent); }
   .prose :global(p) { margin: 0 0 14px; }
+  .prose :global(a) { text-decoration: underline; text-underline-offset: 3px; }
   .prose :global(ul) { padding-left: 22px; margin: 0 0 16px; }
   .prose :global(li) { padding: 3px 0; }
   .prose :global(li::marker) { color: var(--accent); }
   .prose :global(strong) { color: var(--ink); }
   .prose :global(code) {
     font-family: var(--mono-ui);
-    font-size: 12.5px;
+    font-size: var(--t-s);
     background: var(--panel-2);
     color: var(--accent);
     padding: 1px 5px;
@@ -155,8 +152,8 @@ const d = project.data;
     padding-top: 22px;
     border-top: 1px dashed var(--line);
     font-family: var(--mono-ui);
-    font-size: 12px;
+    font-size: var(--t-s);
   }
-  .proj-foot a { color: var(--ink-muted); }
+  .proj-foot a { display: inline-block; padding: 8px 0; color: var(--ink-muted); }
   .proj-foot a:hover { color: var(--accent); }
 </style>

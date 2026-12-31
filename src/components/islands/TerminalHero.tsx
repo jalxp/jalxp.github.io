@@ -1,6 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
-type Line = { k: string; v: string; o?: 'accent' | 'cyan' | 'red' | 'dim'; delay?: number; tab?: number };
+type Line = { k: string; v: string; o?: 'accent' | 'cyan' | 'red' | 'dim'; tab?: number };
+
+const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 interface Props {
   lines: Line[];
@@ -114,6 +116,10 @@ export default function TerminalHero({ lines, sessionLabel = 'SESSION 001' }: Pr
   const ready = shown >= lines.length;
 
   useEffect(() => {
+    if (reducedMotion()) {
+      setShown(lines.length);
+      return;
+    }
     let cancelled = false;
     let tid: ReturnType<typeof setTimeout> | null = null;
 
@@ -125,7 +131,7 @@ export default function TerminalHero({ lines, sessionLabel = 'SESSION 001' }: Pr
     let c = 0;
 
     const isPrompt = (l: Line) => l.k === '>' || l.k === '$';
-    const typeDelay = () => 32 + Math.random() * 48; // 32–80ms per char
+    const typeDelay = () => 14 + Math.random() * 20; // the whole intro takes about two seconds
 
     const step = () => {
       if (cancelled || i >= lines.length) {
@@ -143,7 +149,7 @@ export default function TerminalHero({ lines, sessionLabel = 'SESSION 001' }: Pr
           c = 0;
           i += 1;
           step();
-        }, isPrompt(line) ? 140 : 180);
+        }, 60);
         return;
       }
 
@@ -154,7 +160,7 @@ export default function TerminalHero({ lines, sessionLabel = 'SESSION 001' }: Pr
             c = line.v.length;
             setTyped(c);
             step();
-          }, 380);
+          }, 160);
           return;
         }
         c += 1;
@@ -170,10 +176,10 @@ export default function TerminalHero({ lines, sessionLabel = 'SESSION 001' }: Pr
         c = 0;
         i += 1;
         step();
-      }, 300);
+      }, 140);
     };
 
-    wait(step, 300); // initial beat before first keystroke
+    wait(step, 200); // initial beat before first keystroke
 
     return () => {
       cancelled = true;
@@ -182,7 +188,11 @@ export default function TerminalHero({ lines, sessionLabel = 'SESSION 001' }: Pr
   }, [lines]);
 
   useEffect(() => {
-    if (bodyRef.current) bodyRef.current.scrollTop = bodyRef.current.scrollHeight;
+    const body = bodyRef.current;
+    if (!body) return;
+    body.scrollTop = body.scrollHeight;
+    // on a phone the window grows instead of scrolling, so keep the prompt in view
+    if (output.length) body.lastElementChild?.scrollIntoView({ block: 'nearest' });
   }, [output.length, focused]);
 
   const focus = () => {
@@ -255,15 +265,12 @@ export default function TerminalHero({ lines, sessionLabel = 'SESSION 001' }: Pr
     }
   };
 
-  const showHint = useMemo(
-    () => ready && !focused && output.length === 0,
-    [ready, focused, output.length],
-  );
+  const showHint = ready && !focused && output.length === 0;
 
   return (
     <div className={`term ${focused ? 'focused' : ''} ${ready ? 'ready' : ''}`} onClick={focus}>
       <div className="term-head">
-        <div className="tdots"><i className="r" /><i className="y" /><i className="g" /></div>
+        <div className="tdots" aria-hidden="true"><i className="r" /><i className="y" /><i className="g" /></div>
         <div className="tname">joao@homelab — -zsh — 80×24</div>
         <div className="tbadge">{focused ? 'CONNECTED' : sessionLabel}</div>
       </div>
@@ -284,7 +291,7 @@ export default function TerminalHero({ lines, sessionLabel = 'SESSION 001' }: Pr
                 <span className="tk">{l.k}</span>
                 <span className="tv">
                   {l.v.slice(0, typed)}
-                  <span className="caret intro" />
+                  <span className="caret intro" aria-hidden="true" />
                 </span>
               </div>
             );
@@ -297,17 +304,19 @@ export default function TerminalHero({ lines, sessionLabel = 'SESSION 001' }: Pr
           );
         })}
 
-        {output.map((l, i) => (
-          <div key={`o-${i}`} className={`tline on ${l.o || ''}`}>
-            <span className="tk">{l.k}</span>
-            <span className="tv">{l.v}</span>
-          </div>
-        ))}
+        <div role="log" aria-label="Terminal output">
+          {output.map((l, i) => (
+            <div key={`o-${i}`} className={`tline on ${l.o || ''}`}>
+              <span className="tk">{l.k}</span>
+              <span className="tv">{l.v}</span>
+            </div>
+          ))}
+        </div>
 
         {ready && (
           <div className={`tline on prompt ${focused ? 'live' : 'idle'}`}>
             <span className="tk">{'$'}</span>
-            <span className="tv tinput">
+            <span className="tv tinput" aria-hidden="true">
               <span className="typed">{input}</span>
               <span className="caret" />
               {showHint && (
@@ -323,7 +332,8 @@ export default function TerminalHero({ lines, sessionLabel = 'SESSION 001' }: Pr
               onKeyDown={onKeyDown}
               onFocus={() => setFocused(true)}
               onBlur={() => setFocused(false)}
-              aria-label="terminal input"
+              aria-label="Terminal. Type help for the commands"
+              enterKeyHint="go"
               autoComplete="off"
               autoCorrect="off"
               autoCapitalize="off"
@@ -344,10 +354,10 @@ export default function TerminalHero({ lines, sessionLabel = 'SESSION 001' }: Pr
       }
       .term.ready { cursor: text; }
       .term.focused {
-        border-color: color-mix(in oklab, var(--accent) 55%, var(--line));
+        border-color: var(--accent);
         box-shadow:
           var(--shadow-crt),
-          0 0 0 1px color-mix(in oklab, var(--accent) 25%, transparent),
+          0 0 0 1px var(--accent),
           0 0 28px color-mix(in oklab, var(--accent) 18%, transparent);
       }
       .term-head {
@@ -364,9 +374,9 @@ export default function TerminalHero({ lines, sessionLabel = 'SESSION 001' }: Pr
       .tdots .r { background: #ff5f57; }
       .tdots .y { background: #febc2e; }
       .tdots .g { background: #28c840; }
-      .tname { text-align: center; font-family: var(--mono-ui); font-size: 11px; color: var(--ink-muted); letter-spacing: .04em; }
+      .tname { text-align: center; font-family: var(--mono-ui); font-size: var(--t-xs); color: var(--ink-muted); letter-spacing: .04em; }
       .tbadge {
-        font-family: var(--mono-ui); font-size: 9px; letter-spacing: .2em;
+        font-family: var(--mono-ui); font-size: var(--t-xs); letter-spacing: .06em;
         color: var(--accent);
         border: 1px solid color-mix(in oklab, var(--accent) 40%, var(--line));
         padding: 2px 6px; border-radius: 2px;
@@ -374,38 +384,31 @@ export default function TerminalHero({ lines, sessionLabel = 'SESSION 001' }: Pr
       }
       .term-body {
         padding: 20px 22px 24px;
-        font-family: var(--mono-body); font-size: 14px; color: var(--ink);
-        height: 340px;
+        font-family: var(--mono-body); font-size: var(--t-s); line-height: 1.6; color: var(--ink);
+        height: 316px;
         overflow-y: auto;
       }
-      /* mobile: internal scroll fights page scroll. keep the fixed height
-         and pin content to the bottom so new lines push older ones out the
-         top (visually clipped), matching auto-scroll-to-bottom without the
-         interactive scroll. flex-shrink: 0 is required — otherwise flex
-         compresses lines on top of each other when content exceeds height. */
+      /* on a phone an inner scroller fights the page, so the window grows instead */
       @media (max-width: 900px) {
-        .term-body {
-          overflow: hidden;
-          display: flex;
-          flex-direction: column;
-          justify-content: flex-end;
-        }
-        .term-body > * { flex-shrink: 0; }
+        .term-body { height: auto; min-height: 316px; padding: 16px; }
+        .tbadge { display: none; }
       }
       .tline {
         display: grid; grid-template-columns: 18px 1fr; gap: 8px;
         padding: 3px 0;
-        min-height: calc(14px * 1.5);
+        min-height: 24px;
       }
-      .tline.off { visibility: hidden; }
+      /* not drawn yet, but there for screen readers */
+      .tline.off { opacity: 0; }
+      @media (prefers-reduced-motion: reduce) { .tline.off { opacity: 1; } }
       .tline.on  { animation: termIn .22s cubic-bezier(.2,.7,.2,1) both; }
       @keyframes termIn { from { opacity: 0; transform: translateY(2px); } }
       .tk { color: var(--accent); }
       .tv { white-space: pre-wrap; word-break: break-word; }
       .tline.accent .tv { color: var(--accent); text-shadow: 0 0 6px color-mix(in oklab, var(--accent) 35%, transparent); }
-      .tline.cyan .tv { color: #7dd3fc; }
+      .tline.cyan .tv { color: var(--cyan); }
       .tline.dim .tv { color: var(--ink-muted); }
-      .tline.red .tv { color: #ff6b6b; }
+      .tline.red .tv { color: var(--red); }
 
       .prompt { position: relative; }
       .tinput { display: inline-flex; align-items: center; gap: 0; min-height: 1.1em; }
@@ -419,8 +422,7 @@ export default function TerminalHero({ lines, sessionLabel = 'SESSION 001' }: Pr
       }
       .prompt.live .caret { animation: termblink 1.05s steps(2) infinite; }
       .prompt.idle .caret {
-        animation: termblink 1.8s steps(2) infinite;
-        opacity: .55;
+        animation: termblink 1.2s steps(2) 3;
       }
       .caret.intro {
         animation: termblink .9s steps(2) infinite;
@@ -431,7 +433,7 @@ export default function TerminalHero({ lines, sessionLabel = 'SESSION 001' }: Pr
       .hint {
         margin-left: 14px;
         color: var(--ink-muted);
-        font-size: 12px;
+        font-size: var(--t-s);
         letter-spacing: .02em;
       }
       .hint-kbd {
@@ -439,7 +441,7 @@ export default function TerminalHero({ lines, sessionLabel = 'SESSION 001' }: Pr
         border: 1px solid color-mix(in oklab, var(--accent) 40%, var(--line));
         padding: 0 5px;
         border-radius: 2px;
-        font-size: 11px;
+        font-size: var(--t-xs);
       }
 
       .thidden {

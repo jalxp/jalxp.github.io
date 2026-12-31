@@ -1,7 +1,8 @@
 ---
 import '../styles/global.css';
+import { Font } from 'astro:assets';
 import Sidebar from '../components/Sidebar.astro';
-import BootSequence from '../components/islands/BootSequence.tsx';
+import Boot from '../components/Boot.astro';
 import HelpOverlay from '../components/islands/HelpOverlay.tsx';
 import { site } from '../config/site';
 import { author } from '../config/author';
@@ -17,24 +18,12 @@ const { title, description, ogImage, ogType = 'website' } = Astro.props;
 const pageTitle = title ? `${title} — ${site.title}` : site.title;
 const pageDesc = description ?? site.description;
 const canonical = new URL(Astro.url.pathname, site.url).toString();
-// OG image: explicit prop > generated /og/<slug>.png > /og-default.svg
-const ogSlug = (() => {
-  const p = Astro.url.pathname.replace(/\/+$/, '').replace(/^\/+/, '');
-  if (!p) return 'default';
-  if (p.startsWith('writing/') && p !== 'writing') return p.slice('writing/'.length);
-  return p;
-})();
-const ogSlugWhitelist = new Set(['default', 'about', 'projects', 'writing', 'contact', 'uses', 'links']);
-const hasGeneratedOg = ogSlugWhitelist.has(ogSlug) || Astro.url.pathname.startsWith('/writing/');
-const ogImageUrl = ogImage
-  ? new URL(ogImage, site.url).toString()
-  : hasGeneratedOg
-    ? new URL(`/og/${ogSlug}.png`, site.url).toString()
-    : new URL('/og-default.svg', site.url).toString();
+// every page has a generated card at /og/<path>.png, with posts at the top level
+const ogSlug = Astro.url.pathname.replace(/^\/+|\/+$/g, '').replace(/^writing\/(?=.)/, '') || 'default';
+const ogImageUrl = new URL(ogImage ?? `/og/${ogSlug.startsWith('404') ? 'default' : ogSlug}.png`, site.url).toString();
 
 const accent = site.defaults.accent;
 const theme = site.defaults.theme;
-const fontpair = site.defaults.fontpair;
 const scanlines = site.defaults.scanlines;
 
 const navRoutes = site.menu.map((m) => m.href);
@@ -43,8 +32,8 @@ const navRoutes = site.menu.map((m) => m.href);
 const csp = [
   "default-src 'self'",
   "script-src 'self' 'unsafe-inline'",
-  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-  "font-src 'self' https://fonts.gstatic.com",
+  "style-src 'self' 'unsafe-inline'",
+  "font-src 'self'",
   "img-src 'self' data:",
   "connect-src 'self'",
   "object-src 'none'",
@@ -60,7 +49,7 @@ const matched = site.menu.find((m) => {
 const crumbSeg = matched?.label ?? pathname.split('/').filter(Boolean).pop() ?? 'home';
 ---
 <!DOCTYPE html>
-<html lang={site.lang} data-theme={theme} data-accent={accent} data-fontpair={fontpair}>
+<html lang={site.lang} data-theme={theme} data-accent={accent}>
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -73,7 +62,7 @@ const crumbSeg = matched?.label ?? pathname.split('/').filter(Boolean).pop() ?? 
     <link rel="alternate" type="application/rss+xml" title={`${site.title} — writing`} href="/rss.xml" />
 
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="apple-touch-icon" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 
     <meta property="og:type" content={ogType} />
     <meta property="og:site_name" content={site.title} />
@@ -88,14 +77,11 @@ const crumbSeg = matched?.label ?? pathname.split('/').filter(Boolean).pop() ?? 
     <meta name="twitter:description" content={pageDesc} />
     <meta name="twitter:image" content={ogImageUrl} />
 
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DotGothic16&family=IBM+Plex+Mono:wght@400;600&family=JetBrains+Mono:wght@400;600&family=Major+Mono+Display&family=VT323&display=optional"
-    />
+    <Font cssVariable="--font-text" preload={[{ subset: 'latin', weight: 400, style: 'normal' }]} />
+    <Font cssVariable="--font-display" preload={[{ subset: 'latin', weight: 600 }]} />
 
-    <script is:inline define:vars={{ defaultScanlines: scanlines }}>
+    <slot name="head" />
+    <script is:inline define:vars={{ defaultScanlines: scanlines, isHome: pathname === '/' }}>
       (() => {
         try {
           const html = document.documentElement;
@@ -107,45 +93,42 @@ const crumbSeg = matched?.label ?? pathname.split('/').filter(Boolean).pop() ?? 
           } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) {
             html.dataset.theme = 'light';
           }
-          if (p.fontpair) html.dataset.fontpair = p.fontpair;
+          if (p.shortcuts === false) html.dataset.shortcuts = 'off';
           const scanFinal = (typeof p.scanlines === 'boolean') ? p.scanlines : defaultScanlines;
           document.addEventListener('DOMContentLoaded', () => {
             document.body.classList.toggle('scanlines', scanFinal);
           });
+          // power-on screen: home page, first visit of the session, motion allowed
+          if (isHome && !sessionStorage.getItem('jaPortfolio:bootShown') &&
+              !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            html.dataset.boot = '1';
+          }
+          sessionStorage.setItem('jaPortfolio:bootShown', '1');
         } catch {}
       })();
     </script>
   </head>
   <body class={scanlines ? 'scanlines' : undefined}>
+    <Boot />
+    <a class="skip" href="#content">Skip to content</a>
     <Sidebar />
     <div class="sb-backdrop" data-sb-backdrop aria-hidden="true" />
-    <button
-      class="menu-fab"
-      type="button"
-      data-sb-toggle
-      aria-label="Toggle navigation"
-      aria-controls="sidebar"
-      aria-expanded="false"
-    >
-      <span class="menu-icon" aria-hidden="true">
-        <span class="menu-bar" />
-        <span class="menu-bar" />
-        <span class="menu-bar" />
-      </span>
-    </button>
-    <main class="main">
+    <div class="main">
       <header class="top">
         <div class="top-path">
           <span class="p-seg">~</span>
           <span class="p-sep">/</span>
           <span class="p-seg active">{crumbSeg}</span>
-          <span class="p-caret" />
+          <span class="p-caret" aria-hidden="true" />
         </div>
+        <button class="menu-btn" type="button" data-sb-toggle aria-controls="sidebar" aria-expanded="false">
+          <span class="when-closed">menu</span><span class="when-open">close</span>
+        </button>
       </header>
 
-      <div class="col">
+      <main class="col" id="content" tabindex="-1">
         <slot />
-      </div>
+      </main>
 
       <footer class="foot">
         <div>
@@ -158,16 +141,12 @@ const crumbSeg = matched?.label ?? pathname.split('/').filter(Boolean).pop() ?? 
           <a href="/privacy/">privacy</a>
         </div>
         <div class="foot-kbd">
-          <span class="kbd-hint">1–{site.menu.length}</span>
-          <span>navigate</span>
-          <span class="sep">·</span>
-          <span class="kbd-hint">?</span>
-          <span>help</span>
+          <span class="nav-hint"><span class="kbd">1–{site.menu.length}</span> navigate</span>
+          <button type="button" data-help><span class="kbd" aria-hidden="true">?</span> keyboard</button>
         </div>
       </footer>
-    </main>
+    </div>
 
-    <BootSequence client:only="react" />
     <HelpOverlay client:only="react" menu={site.menu} />
 
     <script is:inline>
@@ -191,6 +170,7 @@ const crumbSeg = matched?.label ?? pathname.split('/').filter(Boolean).pop() ?? 
       (() => {
         document.addEventListener('keydown', (e) => {
           if (e.metaKey || e.ctrlKey || e.altKey) return;
+          if (document.documentElement.dataset.shortcuts === 'off') return;
           const t = e.target;
           if (t instanceof HTMLElement &&
               (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
@@ -206,29 +186,45 @@ const crumbSeg = matched?.label ?? pathname.split('/').filter(Boolean).pop() ?? 
 
     <script is:inline>
       (() => {
-        const setExpanded = (v) => {
-          const btn = document.querySelector('[data-sb-toggle]');
-          if (btn) btn.setAttribute('aria-expanded', String(v));
+        const btn = document.querySelector('[data-sb-toggle]');
+        const rest = document.querySelectorAll('#content, .foot');
+        const isOpen = () => document.body.classList.contains('sb-open');
+        const set = (v) => {
+          document.body.classList.toggle('sb-open', v);
+          btn.setAttribute('aria-expanded', String(v));
+          // while the menu is open the page behind it can't be reached
+          rest.forEach((el) => { el.inert = v; });
         };
-        const open = () => { document.body.classList.add('sb-open'); setExpanded(true); };
-        const close = () => { document.body.classList.remove('sb-open'); setExpanded(false); };
-        const toggle = () => (document.body.classList.contains('sb-open') ? close() : open());
 
         document.addEventListener('click', (e) => {
           const t = e.target;
           if (!(t instanceof Element)) return;
-          if (t.closest('[data-sb-toggle]')) { toggle(); return; }
-          if (t.closest('[data-sb-backdrop]')) { close(); return; }
-          // tapping a nav link inside the drawer closes it before navigation
-          if (document.body.classList.contains('sb-open') && t.closest('.side a[href]')) close();
+          if (t.closest('[data-sb-toggle]')) {
+            set(!isOpen());
+            if (isOpen()) document.querySelector('.side .nav-btn')?.focus();
+            return;
+          }
+          if (t.closest('[data-sb-backdrop]') || (isOpen() && t.closest('.side a[href]'))) set(false);
         });
         document.addEventListener('keydown', (e) => {
-          if (e.key === 'Escape' && document.body.classList.contains('sb-open')) close();
+          if (e.key === 'Escape' && isOpen()) { set(false); btn.focus(); }
         });
+        // turning a tablet can leave the drawer layout with the menu still open
+        window.matchMedia('(min-width: 901px)').addEventListener('change', () => set(false));
       })();
     </script>
 
     <style>
+      :global(:root) { --top-h: 49px; }
+
+      .skip {
+        position: fixed; left: 12px; top: -60px; z-index: 20;
+        padding: 10px 16px;
+        background: var(--accent); color: var(--bg);
+        font-family: var(--mono-ui); font-size: var(--t-s); font-weight: 600;
+      }
+      .skip:focus { top: 12px; }
+
       .main {
         margin-left: 280px;
         min-height: 100vh;
@@ -237,132 +233,94 @@ const crumbSeg = matched?.label ?? pathname.split('/').filter(Boolean).pop() ?? 
       .top {
         position: sticky; top: 0; z-index: 9;
         display: flex; justify-content: space-between; align-items: center;
-        padding: 12px 28px;
-        background: color-mix(in oklab, var(--bg) 88%, transparent);
+        height: var(--top-h);
+        padding: 0 28px;
+        background: color-mix(in oklab, var(--bg) 90%, transparent);
         backdrop-filter: blur(8px);
         border-bottom: 1px solid var(--line);
       }
       .top-path {
-        font-family: var(--mono-ui); font-size: 12px;
+        font-family: var(--mono-ui); font-size: var(--t-s);
         display: flex; align-items: center; gap: 4px;
       }
+      .p-seg { color: var(--ink-dim); }
+      .p-sep { color: var(--ink-muted); padding: 0 2px; }
+      .p-seg.active { color: var(--accent); }
+      .p-caret {
+        width: 9px; height: 16px;
+        background: var(--accent);
+        margin-left: 4px;
+        /* four blinks, then it rests */
+        animation: caret-blink 1.1s steps(2) 4;
+      }
+      @keyframes caret-blink { 50% { opacity: 0; } }
 
-      .menu-fab {
+      .menu-btn {
         display: none;
-        position: fixed;
-        right: calc(16px + env(safe-area-inset-right, 0px));
-        bottom: calc(16px + env(safe-area-inset-bottom, 0px));
-        width: 46px; height: 46px;
-        padding: 0;
+        min-height: 38px;
+        padding: 0 14px;
         background: var(--panel);
-        border: 1px solid var(--line);
-        border-bottom-width: 2px;
-        border-radius: 4px;
+        border: 1px solid color-mix(in oklab, var(--accent) 45%, var(--line));
+        border-radius: 3px;
         color: var(--accent);
+        font-family: var(--mono-ui); font-size: var(--t-s);
         cursor: pointer;
-        align-items: center; justify-content: center;
-        box-shadow:
-          0 8px 22px color-mix(in oklab, black 50%, transparent),
-          0 0 0 1px color-mix(in oklab, var(--accent) 22%, transparent),
-          0 0 20px color-mix(in oklab, var(--accent) 22%, transparent);
-        z-index: 11;
       }
-      .menu-fab:hover {
-        border-color: var(--accent);
-        box-shadow:
-          0 8px 22px color-mix(in oklab, var(--accent) 28%, transparent),
-          0 0 0 1px var(--accent),
-          0 0 24px color-mix(in oklab, var(--accent) 40%, transparent);
-      }
-      .menu-fab:active { transform: translateY(1px); }
-
-      .menu-fab .menu-icon {
-        position: relative;
-        width: 18px; height: 14px;
-      }
-      .menu-fab .menu-bar {
-        position: absolute; left: 0; right: 0;
-        height: 1.75px;
-        background: currentColor;
-        border-radius: 1px;
-        transition: transform .22s cubic-bezier(.2,.7,.2,1), opacity .15s ease;
-      }
-      .menu-fab .menu-bar:nth-child(1) { top: 0; }
-      .menu-fab .menu-bar:nth-child(2) { top: 50%; transform: translateY(-50%); }
-      .menu-fab .menu-bar:nth-child(3) { bottom: 0; }
-      :global(body.sb-open) .menu-fab .menu-bar:nth-child(1) { top: 50%; transform: translateY(-50%) rotate(45deg); }
-      :global(body.sb-open) .menu-fab .menu-bar:nth-child(2) { opacity: 0; }
-      :global(body.sb-open) .menu-fab .menu-bar:nth-child(3) { bottom: auto; top: 50%; transform: translateY(-50%) rotate(-45deg); }
+      .menu-btn .when-open { display: none; }
+      :global(body.sb-open) .menu-btn .when-open { display: inline; }
+      :global(body.sb-open) .menu-btn .when-closed { display: none; }
 
       .sb-backdrop {
         display: none;
         position: fixed; inset: 0;
-        background: color-mix(in oklab, var(--bg) 70%, transparent);
-        backdrop-filter: blur(2px);
-        z-index: 9;
+        background: color-mix(in oklab, var(--bg) 75%, transparent);
+        z-index: 8;
         opacity: 0; pointer-events: none;
         transition: opacity .18s ease;
       }
       :global(body.sb-open) .sb-backdrop { opacity: 1; pointer-events: auto; }
       :global(body.sb-open) { overflow: hidden; }
-      .p-seg { color: var(--ink-dim); }
-      .p-sep { color: var(--ink-muted); padding: 0 2px; }
-      .p-seg.active { color: var(--accent); }
-      .p-caret {
-        display: inline-block;
-        width: 7px; height: 12px;
-        background: var(--accent);
-        margin-left: 4px;
-        animation: caret-blink 1.1s steps(2) infinite;
-      }
-      @keyframes caret-blink { 50% { opacity: 0; } }
 
       .col {
         flex: 1;
-        max-width: 900px;
+        max-width: 920px;
         width: 100%;
-        padding: 28px 32px 60px;
+        padding: 32px 32px 64px;
         margin: 0 auto;
-        box-sizing: border-box;
       }
+      .col:focus { outline: none; }
 
       .foot {
         display: flex; justify-content: space-between; align-items: center;
-        padding: 14px 28px;
+        gap: 8px 24px; flex-wrap: wrap;
+        padding: 10px 28px;
         border-top: 1px solid var(--line);
-        font-family: var(--mono-ui); font-size: 10px;
+        font-family: var(--mono-ui); font-size: var(--t-xs);
         color: var(--ink-muted);
-        letter-spacing: .06em;
-        text-transform: uppercase;
       }
-      .foot .sep { margin: 0 8px; color: var(--line); }
-      .foot a { color: var(--ink-muted); text-decoration: none; }
-      .foot a:hover { color: var(--accent); }
-      .foot .kbd-hint {
-        display: inline-block;
-        padding: 1px 5px;
-        margin-right: 6px;
-        border: 1px solid var(--line);
-        border-bottom-width: 2px;
-        border-radius: 2px;
-        background: var(--panel-2);
-        color: var(--ink-dim);
-        font-size: 9px;
+      .foot .sep { margin: 0 6px; }
+      .foot a, .foot button { color: var(--ink-dim); }
+      .foot a { display: inline-block; padding: 8px 2px; }
+      .foot a:hover, .foot button:hover { color: var(--accent); }
+      .foot-kbd { display: flex; align-items: center; gap: 18px; }
+      .foot-kbd button {
+        min-height: 36px;
+        padding: 0;
+        background: none; border: 0;
+        font: inherit;
+        cursor: pointer;
       }
+      :global(html[data-shortcuts="off"]) .nav-hint { display: none; }
 
       @media (max-width: 900px) {
         .main { margin-left: 0; }
-        .col  { padding: 20px 16px 60px; }
-        .top  { padding: 10px 16px; }
-        .menu-fab { display: inline-flex; }
+        .col  { padding: 24px 16px 56px; }
+        .top  { padding: 0 16px; }
+        .menu-btn { display: block; }
         .sb-backdrop { display: block; }
-        /* keyboard shortcuts are keyboard-only — hide on touch devices */
+        .foot { padding: 12px 16px 24px; }
+        /* there is no keyboard to help with */
         .foot-kbd { display: none; }
-        /* reserve vertical space so the floating MENU button never overlaps footer links */
-        .foot {
-          padding: 12px 16px calc(72px + env(safe-area-inset-bottom, 0px));
-          flex-direction: column; gap: 6px; align-items: flex-start;
-        }
       }
     </style>
   </body>

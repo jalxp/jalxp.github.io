@@ -23,12 +23,12 @@ const extras = [
     />
 
     <Win title="links.md" hasFooter>
-      <div slot="footer">
+      <Fragment slot="footer">
         <span>{author.socials.length + extras.length} entries</span>
         <span>direct links, no redirects</span>
-      </div>
+      </Fragment>
 
-      <div class="sect-label">// socials</div>
+      <h2 class="sect-label">// socials</h2>
       <ul class="l-list">
         {author.socials.map((s) => (
           <li>
@@ -36,13 +36,13 @@ const extras = [
               <span class="l-icon"><SocialIcon name={s.name} size={14} /></span>
               <span class="l-name">{s.name}</span>
               <span class="l-handle">{s.handle}</span>
-              <span class="l-arrow">→</span>
+              <span class="l-arrow" aria-hidden="true">→</span>
             </a>
           </li>
         ))}
       </ul>
 
-      <div class="sect-label">// elsewhere on this site</div>
+      <h2 class="sect-label">// elsewhere on this site</h2>
       <ul class="l-list">
         {extras.map((s) => (
           <li>
@@ -50,7 +50,7 @@ const extras = [
               <span class="l-icon"><SocialIcon name={s.name} size={14} /></span>
               <span class="l-name">{s.name}</span>
               <span class="l-handle">{s.handle}</span>
-              <span class="l-arrow">→</span>
+              <span class="l-arrow" aria-hidden="true">→</span>
             </a>
           </li>
         ))}
@@ -63,11 +63,11 @@ const extras = [
   .links { display: flex; flex-direction: column; gap: 20px; }
 
   .sect-label {
+    font-weight: 400;
     font-family: var(--mono-ui);
-    font-size: 10px;
+    font-size: var(--t-xs);
     color: var(--ink-muted);
-    letter-spacing: .18em;
-    text-transform: uppercase;
+    letter-spacing: .06em;
     margin: 4px 0 10px;
   }
   .sect-label:not(:first-child) { margin-top: 24px; }
@@ -81,7 +81,7 @@ const extras = [
     align-items: center;
     padding: 10px 6px;
     font-family: var(--mono-ui);
-    font-size: 13px;
+    font-size: var(--t-s);
     color: var(--ink);
     text-decoration: none;
     border-radius: 2px;
@@ -93,7 +93,7 @@ const extras = [
     color: var(--accent);
   }
   .l-list a:hover .l-arrow { transform: translateX(3px); color: var(--accent); }
-  .l-list a:hover .l-handle { color: var(--accent); opacity: .85; }
+  .l-list a:hover .l-handle { color: var(--accent); }
 
   .l-icon {
     width: 26px; height: 26px;
@@ -105,11 +105,13 @@ const extras = [
   }
   .l-icon :global(svg) { display: block; }
   .l-name { color: var(--ink); letter-spacing: .02em; }
-  .l-handle { color: var(--ink-muted); font-size: 11px; text-align: right; }
-  .l-arrow { color: var(--ink-muted); transition: transform .18s ease, color .15s ease; font-size: 12px; }
+  .l-handle { color: var(--ink-muted); font-size: var(--t-xs); text-align: right; }
+  .l-arrow { color: var(--ink-muted); transition: transform .18s ease, color .15s ease; font-size: var(--t-s); }
 
   @media (max-width: 560px) {
-    .l-list a { grid-template-columns: 24px 1fr 14px; }
-    .l-handle { display: none; }
+    .l-list a { grid-template-columns: 26px 1fr 14px; row-gap: 0; }
+    .l-icon, .l-arrow { grid-row: 1 / 3; }
+    .l-arrow { grid-column: 3; }
+    .l-handle { grid-column: 2; grid-row: 2; text-align: left; }
   }
 </style>

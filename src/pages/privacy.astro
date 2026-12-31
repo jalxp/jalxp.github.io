@@ -3,6 +3,8 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import SectionHeader from '../components/primitives/SectionHeader.astro';
 import Win from '../components/primitives/Win.astro';
 import { author } from '../config/author';
+
+const changed = '2026-12-30'; // move this along when the text changes
 ---
 <BaseLayout title="privacy" description="Privacy policy for joaoaleixo.com — short version: I don't collect anything.">
   <div class="page-enter privacy">
@@ -14,10 +16,10 @@ import { author } from '../config/author';
     />
 
     <Win title="privacy.md" hasFooter>
-      <div slot="footer">
-        <span>last reviewed · {new Date().toISOString().slice(0, 10)}</span>
+      <Fragment slot="footer">
+        <span>last changed · {changed}</span>
         <span>tl;dr — no cookies, no analytics</span>
-      </div>
+      </Fragment>
 
       <div class="prose">
         <p>
@@ -48,8 +50,9 @@ import { author } from '../config/author';
         <p>
           I don't set any cookies or local-storage keys for tracking. The only things
           this site stores locally — in <code>localStorage</code>, on your device,
-          never transmitted — are your visual preferences (accent colour, theme,
-          scanlines, font pairing) so the site looks the way you left it next time.
+          never transmitted — are your preferences (accent colour, theme, scanlines,
+          keyboard shortcuts) so the site looks the way you left it next time. A note
+          that you've seen the start-up screen is kept until you close the tab.
           Clear your site data and they're gone.
         </p>
 
@@ -66,13 +69,10 @@ import { author } from '../config/author';
           I don't have access to aggregated visitor reports.
         </p>
 
-        <h3>Google Fonts</h3>
+        <h3>Fonts</h3>
         <p>
-          Fonts are loaded from Google Fonts. Your browser fetches font files directly
-          from their servers, which means Google may collect usage data. See their
-          <a href="https://developers.google.com/fonts/faq/privacy" target="_blank" rel="noopener noreferrer">privacy FAQ</a>
-          for details. If this bothers you, the site degrades gracefully to system
-          monospace fonts.
+          The fonts are served from this site, like everything else on the page. Your
+          browser doesn't ask Google or anyone else for them.
         </p>
 
         <h3>Outbound links</h3>
@@ -100,7 +100,7 @@ import { author } from '../config/author';
   .privacy { display: flex; flex-direction: column; gap: 20px; }
   .prose {
     font-family: var(--mono-body);
-    font-size: 15px;
+    font-size: var(--t-m);
     line-height: 1.8;
     color: var(--ink-dim);
     max-width: 72ch;
@@ -111,7 +111,7 @@ import { author } from '../config/author';
   .prose ul li { padding: 2px 0; }
   .prose code {
     font-family: var(--mono-ui);
-    font-size: 12.5px;
+    font-size: var(--t-s);
     padding: 1px 5px;
     background: var(--panel-2);
     border: 1px solid var(--line-soft);
@@ -120,17 +120,16 @@ import { author } from '../config/author';
   }
   .prose h2 {
     font-family: var(--mono-display);
-    font-size: 18px;
+    font-size: var(--t-l);
     color: var(--accent);
     margin: 28px 0 10px;
     letter-spacing: .02em;
   }
   .prose h3 {
     font-family: var(--mono-ui);
-    font-size: 12px;
+    font-size: var(--t-s);
     color: var(--ink);
-    text-transform: uppercase;
-    letter-spacing: .14em;
+    letter-spacing: .06em;
     margin: 18px 0 6px;
   }
   .prose a {

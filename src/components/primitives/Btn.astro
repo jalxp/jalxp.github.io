@@ -10,7 +10,7 @@ const hasIconSlot = Astro.slots.has('icon');
 ---
 <Tag class:list={['btn', variant]} href={href} type={href ? undefined : 'button'}>
   {(hasIconSlot || icon) && (
-    <span class="btn-icon">
+    <span class="btn-icon" aria-hidden="true">
       {hasIconSlot ? <slot name="icon" /> : icon}
     </span>
   )}
@@ -22,17 +22,17 @@ const hasIconSlot = Astro.slots.has('icon');
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    padding: 7px 14px;
+    min-height: 42px;
+    padding: 6px 16px;
     border: 1px solid var(--line);
     border-radius: var(--radius-sm);
     background: transparent;
     color: var(--ink);
     font-family: var(--mono-ui);
-    font-size: 12px;
-    letter-spacing: .06em;
+    font-size: var(--t-s);
     text-decoration: none;
     cursor: pointer;
-    transition: all .15s ease;
+    transition: color .15s ease, background .15s ease, border-color .15s ease;
   }
   .btn:hover {
     color: var(--accent);
@@ -49,5 +49,5 @@ const hasIconSlot = Astro.slots.has('icon');
     color: var(--accent);
     border-color: var(--accent);
   }
-  .btn-icon { font-size: 11px; }
+  .btn-icon { font-size: var(--t-xs); }
 </style>

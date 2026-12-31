@@ -18,14 +18,13 @@ const { k, v, accent = false } = Astro.props;
     gap: 12px;
     padding: 5px 0;
     font-family: var(--mono-ui);
-    font-size: 12px;
+    font-size: var(--t-s);
   }
   .stat-row + .stat-row { border-top: 1px dashed var(--line-soft); }
   .k {
     color: var(--ink-muted);
-    text-transform: uppercase;
-    letter-spacing: .1em;
-    font-size: 10px;
+    letter-spacing: .06em;
+    font-size: var(--t-xs);
     align-self: center;
   }
   .v { color: var(--ink); }

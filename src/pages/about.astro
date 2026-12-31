@@ -4,7 +4,6 @@ import SectionHeader from '../components/primitives/SectionHeader.astro';
 import Win from '../components/primitives/Win.astro';
 import StatRow from '../components/primitives/StatRow.astro';
 import Prompt from '../components/primitives/Prompt.astro';
-import AsciiDivider from '../components/primitives/AsciiDivider.astro';
 import { pinned } from '../config/pinned';
 import { rabbitHoles } from '../config/rabbit-holes';
 import { timeline } from '../config/timeline';
@@ -13,13 +12,13 @@ import { timeline } from '../config/timeline';
   <div class="page-enter about">
     <SectionHeader
       kicker="// man joao"
-      num="01"
+      num="02"
       title="about"
       subtitle="the long-form readme"
     />
 
     <div class="about-grid">
-      <Win title="bio.md">
+      <Win title="bio.md" heading>
         <div class="prose">
           <p>
             Hey, I'm João. <span class="acc">iOS engineer by day, chronic tinkerer by night.</span>
@@ -55,7 +54,7 @@ import { timeline } from '../config/timeline';
       </Win>
 
       <div class="about-side">
-        <Win title="pinned.cfg">
+        <Win title="pinned.cfg" heading>
           <div class="pinned">
             <Prompt cmd="cat ~/pinned" />
             {pinned.filter((r) => r.value).map((r) => (
@@ -64,11 +63,11 @@ import { timeline } from '../config/timeline';
           </div>
         </Win>
 
-        <Win title="rabbit-holes.txt">
+        <Win title="rabbit-holes.txt" heading>
           <div class="holes" id="rabbit-holes">
             {rabbitHoles.map((h) => (
               <div class="hole" id={h.key}>
-                <span class="h-ic">{h.icon}</span>
+                <span class="h-ic" aria-hidden="true">{h.icon}</span>
                 <span class="h-k">{h.key}</span>
                 <span class="h-v">{h.desc}</span>
               </div>
@@ -78,15 +77,12 @@ import { timeline } from '../config/timeline';
       </div>
     </div>
 
-    <AsciiDivider label="timeline" />
-
-    <Win title="life.log" hasFooter>
-      <div slot="footer">
+    <Win title="life.log" heading hasFooter>
+      <Fragment slot="footer">
         <span>{timeline.length} entries</span>
         <span>tail -f ~/life.log</span>
-      </div>
+      </Fragment>
       <ol class="timeline">
-        <div class="tl-line" aria-hidden="true" />
         {timeline.map((row, i) => (
           <li class="tl-row" style={`--i: ${i}`}>
             <span class="tl-year tabnum">{row.year}</span>
@@ -115,7 +111,7 @@ import { timeline } from '../config/timeline';
 
   .prose p {
     font-family: var(--mono-body);
-    font-size: 15px;
+    font-size: var(--t-m);
     line-height: 1.75;
     color: var(--ink-dim);
     margin: 0 0 14px;
@@ -126,7 +122,7 @@ import { timeline } from '../config/timeline';
   .prose .sig { color: var(--ink); }
   .prose .sig-name {
     font-family: var(--mono-display);
-    font-size: 24px;
+    font-size: var(--t-xl);
     color: var(--accent);
     margin-top: 6px !important;
   }
@@ -141,15 +137,14 @@ import { timeline } from '../config/timeline';
   .holes { display: flex; flex-direction: column; }
   .hole {
     display: grid;
-    grid-template-columns: 24px 80px 1fr;
-    gap: 10px;
-    align-items: center;
-    padding: 8px 2px;
+    grid-template-columns: 22px 1fr;
+    gap: 0 12px;
+    padding: 10px 2px;
     font-family: var(--mono-ui);
-    font-size: 12px;
+    font-size: var(--t-s);
   }
   .hole + .hole { border-top: 1px dashed var(--line-soft); }
-  .hole { scroll-margin-top: 24px; }
+  .hole { scroll-margin-top: 80px; }
   .hole:target {
     background: color-mix(in oklab, var(--accent) 8%, transparent);
     animation: hole-flash 1.6s ease-out;
@@ -158,12 +153,11 @@ import { timeline } from '../config/timeline';
     0%   { background: color-mix(in oklab, var(--accent) 22%, transparent); }
     100% { background: color-mix(in oklab, var(--accent) 8%, transparent); }
   }
-  .h-ic { font-size: 14px; }
+  .h-ic { grid-row: 1 / 3; font-size: var(--t-m); }
+  .h-k, .h-v { grid-column: 2; line-height: 1.55; }
   .h-k {
     color: var(--accent);
-    text-transform: uppercase;
-    letter-spacing: .08em;
-    font-size: 10px;
+    font-size: var(--t-s);
   }
   .h-v { color: var(--ink-dim); }
 
@@ -173,7 +167,8 @@ import { timeline } from '../config/timeline';
     margin: 0;
     padding: 4px 0;
   }
-  .tl-line {
+  .timeline::before {
+    content: '';
     position: absolute;
     left: 68px; top: 18px; bottom: 18px;
     width: 1px;
@@ -191,7 +186,7 @@ import { timeline } from '../config/timeline';
   .tl-row + .tl-row { border-top: 1px dashed var(--line-soft); }
   .tl-year {
     font-family: var(--mono-display);
-    font-size: 20px;
+    font-size: var(--t-l);
     color: var(--ink-dim);
     text-align: right;
     letter-spacing: .02em;
@@ -209,22 +204,21 @@ import { timeline } from '../config/timeline';
     justify-self: start;
     display: inline-block;
     padding: 2px 8px;
-    font-size: 10px;
+    font-size: var(--t-xs);
     color: var(--accent);
-    letter-spacing: .14em;
-    text-transform: uppercase;
+    letter-spacing: .06em;
     border: 1px solid color-mix(in oklab, var(--accent) 35%, var(--line));
     border-radius: 2px;
     background: color-mix(in oklab, var(--accent) 6%, transparent);
     white-space: nowrap;
   }
   .tl-text {
-    font-size: 13.5px;
+    font-size: var(--t-m);
     color: var(--ink);
     line-height: 1.55;
   }
   @media (max-width: 620px) {
-    .tl-line { left: 12px; }
+    .timeline::before { left: 7px; }
     .tl-row {
       grid-template-columns: 16px 1fr;
       row-gap: 6px;
@@ -235,7 +229,7 @@ import { timeline } from '../config/timeline';
     .tl-year {
       grid-column: 2; grid-row: 1;
       text-align: left;
-      font-size: 18px;
+      font-size: var(--t-l);
     }
     .tl-event {
       grid-column: 2; grid-row: 2;

@@ -47,22 +47,33 @@ export async function getStaticPaths() {
     { slug: 'contact',  kicker: '// mail -s',           title: 'contact',  subtitle: 'say hi' },
     { slug: 'uses',     kicker: '// cat ./uses.md',     title: 'uses',     subtitle: 'the boring list' },
     { slug: 'links',    kicker: '// ls ./links',        title: 'links',    subtitle: 'everywhere i am online' },
+    { slug: 'resume',   kicker: '// cat resume.txt',    title: 'résumé',   subtitle: 'the structured view' },
+    { slug: 'privacy',  kicker: '// cat ./privacy.md',  title: 'privacy',  subtitle: "short version: I don't collect anything." },
   ];
 
-  return [...postCards, ...pageCards].map((c) => ({ params: { slug: c.slug }, props: { card: c } }));
+  const projects = await getCollection('projects', ({ data }) => !data.draft);
+  const projectCards: Card[] = projects.map((p) => ({
+    slug: `projects/${p.id}`,
+    kicker: `// projects / ${p.data.year}`,
+    title: p.data.name,
+    subtitle: p.data.tagline,
+    tag: p.data.status,
+  }));
+
+  return [...postCards, ...projectCards, ...pageCards].map((c) => ({ params: { slug: c.slug }, props: { card: c } }));
 }
 
 export const GET: APIRoute = async ({ props }) => {
   const card = props.card as Card;
   const [regular, bold] = await Promise.all([getRegular(), getBold()]);
 
-  const bg = '#05070a';
-  const panel = '#0a0f0b';
-  const accent = '#00ff9c';
-  const line = '#1a2620';
-  const ink = '#e8f3ea';
-  const inkDim = '#a8b3a7';
-  const inkMuted = '#5d6b5e';
+  const bg = '#090a0c';
+  const panel = '#14130f';
+  const accent = '#ffb454';
+  const line = '#453a28';
+  const ink = '#f0eee8';
+  const inkDim = '#c3c0b8';
+  const inkMuted = '#96938b';
 
   const svg = await satori(
     {
@@ -99,7 +110,7 @@ export const GET: APIRoute = async ({ props }) => {
                 { type: 'div', props: { style: { width: 14, height: 14, borderRadius: 99, background: '#ff5f57' } } },
                 { type: 'div', props: { style: { width: 14, height: 14, borderRadius: 99, background: '#febc2e' } } },
                 { type: 'div', props: { style: { width: 14, height: 14, borderRadius: 99, background: '#28c840' } } },
-                { type: 'div', props: { style: { marginLeft: 22, letterSpacing: '0.04em' }, children: `${card.slug}.md` } },
+                { type: 'div', props: { style: { marginLeft: 22, letterSpacing: '0.04em' }, children: `${card.slug === 'default' ? 'readme' : card.slug.split('/').pop()}.md` } },
               ],
             },
           },
@@ -205,7 +216,7 @@ export const GET: APIRoute = async ({ props }) => {
                         type: 'div',
                         props: {
                           style: { color: card.tag ? accent : inkMuted },
-                          children: card.tag ? `#${card.tag}` : 'joaoaleixo.com',
+                          children: card.tag ? card.slug.startsWith('projects/') ? card.tag : `#${card.tag}` : 'joaoaleixo.com',
                         },
                       },
                     ],
