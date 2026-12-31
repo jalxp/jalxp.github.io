@@ -394,7 +394,7 @@ export default function TerminalHero({ lines, sessionLabel = 'SESSION 001', dail
                   <span className="tk">{l.k}</span>
                   <span className="tv">
                     {l.v.slice(0, typed)}
-                    <span className="caret intro" aria-hidden="true" />
+                    <span className="caret writing" aria-hidden="true" />
                   </span>
                 </div>
               );
@@ -610,7 +610,7 @@ export default function TerminalHero({ lines, sessionLabel = 'SESSION 001', dail
       .prompt.idle .caret {
         animation: termblink 1.2s steps(2) 3;
       }
-      .caret.intro {
+      .caret.writing {
         animation: termblink .9s steps(2) infinite;
         margin-left: 0;
       }
