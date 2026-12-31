@@ -1,0 +1,44 @@
+
+      _   _
+     (.)_(.)      hello, human.
+    (   _   )     this page is for you. the other one, /llms.txt, is for the robots.
+    /`-----'\
+   /_/|   |\_\
+
+/* TEAM */
+
+  Everything:  João Aleixo, iOS engineer and chronic tinkerer
+  Contact:     hello [at] joaoaleixo.com
+  GitHub:      https://github.com/jalxp
+  From:        Coimbra, Portugal
+
+  Helping out: Claude, a robot, with parts of the code
+
+/* THANKS */
+
+  The toys in the terminal are small tributes, written again for this page.
+  The good ideas belong to:
+
+  cowsay       Tony Monroe
+  sl           Toyoda Masashi
+  cmatrix      Chris Allegretta
+  lolcat       Moe, busyloop
+  pipes.sh     Matthew Simpson, and the pipeseroni people
+  donut.c      Andy Sloane
+  neko         Naoshi Watanabe and Kenji Gotoh, and Masayuki Koba for oneko
+  life         John Conway
+
+  And whoever is reading this. Nobody has to open humans.txt. You did.
+
+/* SITE */
+
+  Language:    English, with some Portuguese when it slips out
+  Made with:   Astro, React, TypeScript
+  Type:        IBM Plex Mono, JetBrains Mono
+  Cookies:     none
+  Analytics:   none
+  Cats:        one, if you ask for it
+
+/* P.S. */
+
+  You read to the end, so here is a word for the terminal: azulejo
