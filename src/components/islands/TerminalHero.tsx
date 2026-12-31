@@ -1,8 +1,8 @@
 import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import type { Ctx, Line as TermLine, Out, Result } from '../../terminal/types';
-import { dayNote } from '../../terminal/days';
+import type { Opening } from '../../terminal/opening';
 
-type Line = { k: string; v: string; o?: 'accent' | 'cyan' | 'red' | 'dim'; tab?: number };
+type Line = { k: string; v: string; o?: 'accent' | 'cyan' | 'red' | 'dim' };
 
 const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 /** with a finger, focusing the prompt would open the keyboard over the output */
@@ -16,14 +16,22 @@ const Player = lazy(() => import('../../terminal/Player'));
 interface Props {
   lines: Line[];
   sessionLabel?: string;
-  /** add a line on a few special days */
-  daily?: boolean;
 }
 
 type Block = { id: number } & ({ echo: string; prompt: string } | { out: Out });
 type Question = { prompt: string; answer: (text: string) => { out?: Result; done?: boolean } };
 
 const MAX_BLOCKS = 120;
+
+/** always one press away, under the prompt */
+const KEYS = ['redpill', 'neko', 'snake', 'cmatrix', 'help'];
+/** offered in the empty prompt, one after the other: Enter runs it */
+const NEXT = ['neko', 'redpill', 'snake', 'compliment', 'cmatrix', 'help'];
+/** behind "again, something else" */
+const ELSE = [
+  'donut', 'banner olá | lolcat', 'aquarium', 'fortune | cowsay | lolcat', 'fire', 'compliment | cowsay -s | lolcat',
+  'fireworks', 'today | cowthink | lolcat', 'dvd', 'neofetch | lolcat', 'starfield', 'pipes',
+];
 
 function OutputLine({ line, row, run }: { line: TermLine; row: number; run: (cmd: string) => void }) {
   const style = line.tone === 'rainbow' ? ({ '--row': row } as React.CSSProperties) : undefined;
@@ -56,9 +64,25 @@ function Output({ out, run }: { out: Out; run: (cmd: string) => void }) {
   );
 }
 
-export default function TerminalHero({ lines, sessionLabel = 'SESSION 001', daily = false }: Props) {
+/** a row of the intro. `typed` is how much of it is there while it is being typed */
+function IntroLine({ line, state, typed = 0 }: { line: Line; state: 'on' | 'off' | 'typing'; typed?: number }) {
+  return (
+    <div className={`tline ${state === 'typing' ? 'on typing' : state} ${line.o ?? ''}`}>
+      <span className="tk">{line.k}</span>
+      <span className="tv">
+        {state === 'typing' ? line.v.slice(0, typed) : line.v || '\u00A0'}
+        {state === 'typing' && <span className="caret writing" aria-hidden="true" />}
+      </span>
+    </div>
+  );
+}
+
+export default function TerminalHero({ lines, sessionLabel = 'SESSION 001' }: Props) {
   const [shown, setShown] = useState(0);
   const [typed, setTyped] = useState(0); // chars typed on the current prompt line
+  const [opening, setOpening] = useState<Opening | null>(null); // what it runs by itself, once the intro is there
+  const [opened, setOpened] = useState(false);
+  const [ready, setReady] = useState(false); // the visitor's turn
   const [focused, setFocused] = useState(false);
   const [input, setInput] = useState('');
   const [blocks, setBlocks] = useState<Block[]>([]);
@@ -81,78 +105,56 @@ export default function TerminalHero({ lines, sessionLabel = 'SESSION 001', dail
   const historyRef = useRef(history);
   historyRef.current = history;
 
-  const ready = shown >= lines.length;
+  const skipIntro = useRef(() => {});
+  const lastElse = useRef('');
 
+  // type the intro, run one toy, and hand over
   useEffect(() => {
-    if (reducedMotion()) {
-      setShown(lines.length);
-      return;
-    }
-    let cancelled = false;
-    let tid: ReturnType<typeof setTimeout> | null = null;
-
-    const wait = (fn: () => void, ms: number) => {
-      tid = setTimeout(() => { if (!cancelled) fn(); }, ms);
-    };
-
-    let i = 0;
-    let c = 0;
-
-    const isPrompt = (l: Line) => l.k === '>' || l.k === '$';
-    const typeDelay = () => 14 + Math.random() * 20; // the whole intro takes about two seconds
-
-    const step = () => {
-      if (cancelled || i >= lines.length) {
-        setShown(lines.length);
-        setTyped(0);
-        return;
-      }
-      const line = lines[i];
-
-      // output line (or blank prompt) — commit after a short beat
-      if (!isPrompt(line) || line.v.trim().length === 0) {
-        wait(() => {
-          setShown(i + 1);
-          setTyped(0);
-          c = 0;
-          i += 1;
-          step();
-        }, 60);
-        return;
-      }
-
-      // prompt line — type char-by-char, pausing on tab-autocomplete markers
-      if (c < line.v.length) {
-        if (line.tab != null && c === line.tab) {
-          wait(() => {
-            c = line.v.length;
-            setTyped(c);
-            step();
-          }, 160);
-          return;
-        }
-        c += 1;
+    let tid: ReturnType<typeof setTimeout> | undefined;
+    let over = false;
+    // a beat that was cleared never comes, and the intro stops there
+    const beat = (ms: number) => new Promise<void>((next) => { tid = setTimeout(next, ms); });
+    const type = async (text: string) => {
+      for (let c = 1; c <= text.length; c++) {
         setTyped(c);
-        wait(step, typeDelay());
-        return;
+        await beat(14 + Math.random() * 20);
       }
-
-      // fully typed — pause (Enter), commit, advance
-      wait(() => {
-        setShown(i + 1);
-        setTyped(0);
-        c = 0;
-        i += 1;
-        step();
-      }, 140);
+      await beat(140); // and Enter
+      setTyped(0);
     };
-
-    wait(step, 200); // initial beat before first keystroke
-
-    return () => {
-      cancelled = true;
-      if (tid) clearTimeout(tid);
+    const handOver = () => {
+      over = true;
+      clearTimeout(tid);
+      setShown(lines.length);
+      setOpened(true);
+      setReady(true);
     };
+    skipIntro.current = () => { if (!over) handOver(); };
+
+    // without it the intro only ends sooner
+    const fetched = import('../../terminal/opening').then((m) => m.opening, () => null);
+
+    (async () => {
+      if (reducedMotion()) setShown(lines.length);
+      else {
+        await beat(200);
+        for (const [i, l] of lines.entries()) {
+          if (l.k === '$') await type(l.v);
+          else await beat(60);
+          setShown(i + 1);
+        }
+      }
+      const make = await Promise.race([fetched, beat(2500)]);
+      if (over) return;
+      if (make) {
+        const first = make(columns());
+        setOpening(first);
+        if (!reducedMotion()) await type(first.cmd);
+      }
+      handOver();
+    })();
+
+    return () => { over = true; clearTimeout(tid); };
   }, [lines]);
 
   const add = useCallback((...news: ({ echo: string; prompt: string } | { out: Out })[]) => {
@@ -204,7 +206,8 @@ export default function TerminalHero({ lines, sessionLabel = 'SESSION 001', dail
     toPrompt();
   }, [program, off]);
 
-  const context = (): Ctx => {
+  /** how many letters fit on a line */
+  const columns = () => {
     const row = bodyRef.current?.querySelector<HTMLElement>('.tline .tv');
     const ruler = document.createElement('span');
     ruler.textContent = '0'.repeat(20);
@@ -212,8 +215,12 @@ export default function TerminalHero({ lines, sessionLabel = 'SESSION 001', dail
     bodyRef.current?.append(ruler);
     const ch = ruler.getBoundingClientRect().width / 20 || 9;
     ruler.remove();
+    return Math.max(24, Math.floor((row?.clientWidth || 320) / ch));
+  };
+
+  const context = (): Ctx => {
     return {
-      cols: Math.max(24, Math.floor((row?.clientWidth || 320) / ch)),
+      cols: columns(),
       history: historyRef.current,
       say: (r) => { if (shell.current) add({ out: shell.current.toOut(r) }); },
       clear: () => { setBlocks([]); setWiped(true); },
@@ -228,16 +235,17 @@ export default function TerminalHero({ lines, sessionLabel = 'SESSION 001', dail
   };
 
   /** run a command as if it had been typed. one at a time, in order */
-  const run = (cmd: string) => {
+  const run = (cmd: string, asked = question) => {
     const line = cmd.trim();
+    skipIntro.current();
     setInput('');
     setHistIdx(-1);
     setSmall(false);
-    add({ echo: line, prompt: question?.prompt ?? '$' });
+    add({ echo: line, prompt: asked?.prompt ?? '$' });
     if (!line) return;
 
-    if (question) {
-      const r = question.answer(line);
+    if (asked) {
+      const r = asked.answer(line);
       if (r.done) setQuestion(null);
       const eggs = shell.current?.announce() ?? [];
       if (shell.current) add({ out: shell.current.toOut(r.out) }, ...(eggs.length ? [{ out: { lines: eggs } }] : []));
@@ -263,6 +271,56 @@ export default function TerminalHero({ lines, sessionLabel = 'SESSION 001', dail
     run(cmd);
     if (hasMouse()) inputRef.current?.focus({ preventScroll: true });
   };
+
+  /** the row under the prompt: a new command, even halfway through a question */
+  const start = (cmd: string) => {
+    setQuestion(null);
+    run(cmd, null);
+    if (hasMouse()) inputRef.current?.focus({ preventScroll: true });
+  };
+  const startElse = () => {
+    const isNew = ELSE.filter((c) => c !== opening?.cmd && !history.includes(c));
+    const from = isNew.length ? isNew : ELSE.filter((c) => c !== lastElse.current);
+    lastElse.current = from[Math.floor(Math.random() * from.length)];
+    start(lastElse.current);
+  };
+
+  const next = ready && !input && !question && !program && !off && !small
+    ? NEXT.find((c) => !history.includes(c)) : undefined;
+  // only once it has been there for a moment without an Enter, so that pressing it
+  // twice does not start something nobody has read yet
+  const offeredAt = useRef(0);
+  useEffect(() => { offeredAt.current = performance.now(); }, [next]);
+  const takeNext = () => {
+    const now = performance.now();
+    const read = now - offeredAt.current > 400;
+    if (!read) offeredAt.current = now; // hammering Enter never gets there
+    return next && read ? next : '';
+  };
+  const takeRef = useRef(takeNext);
+  takeRef.current = takeNext;
+
+  // Enter takes the suggestion before anybody has clicked in the window, as long as
+  // the prompt is in view and nothing else on the page has the focus
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Enter' || e.repeat || e.defaultPrevented) return;
+      if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
+      if (document.documentElement.dataset.shortcuts === 'off') return;
+      const at = document.activeElement;
+      if (at && at !== document.body && at !== termRef.current) return;
+      const box = inputRef.current?.getBoundingClientRect();
+      if (!box || box.top < 0 || box.bottom > window.innerHeight) return;
+      if (document.querySelector('dialog[open]')) return; // the help, or the falling letters
+      const cmd = takeRef.current();
+      if (!cmd) return;
+      e.preventDefault();
+      runRef.current(cmd);
+      inputRef.current?.focus({ preventScroll: true });
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, []);
 
   // the developer console can start things in this window
   useEffect(() => {
@@ -294,9 +352,9 @@ export default function TerminalHero({ lines, sessionLabel = 'SESSION 001', dail
 
   const recall = (step: -1 | 1) => {
     if (!history.length || (histIdx === -1 && step === 1)) return;
-    const next = histIdx === -1 ? history.length - 1 : Math.max(0, histIdx + step);
-    setHistIdx(next >= history.length ? -1 : next);
-    setInput(history[next] ?? '');
+    const at = histIdx === -1 ? history.length - 1 : Math.max(0, histIdx + step);
+    setHistIdx(at >= history.length ? -1 : at);
+    setInput(history[at] ?? '');
   };
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -304,7 +362,11 @@ export default function TerminalHero({ lines, sessionLabel = 'SESSION 001', dail
     lastTab.current = null;
     if (e.key === 'Enter') {
       e.preventDefault();
-      run(input);
+      // holding the key down must not start one toy after the other
+      if (!(e.repeat && !input)) run(input || takeNext());
+    } else if (e.key === 'ArrowRight' && next) {
+      e.preventDefault();
+      setInput(next);
     } else if (e.key === 'Escape' && !full) {
       e.preventDefault();
       inputRef.current?.blur();
@@ -344,8 +406,6 @@ export default function TerminalHero({ lines, sessionLabel = 'SESSION 001', dail
     import('../../terminal/eggs').then((m) => m.discover('red'));
   };
 
-  const note = daily && ready ? dayNote() : null;
-  const showHint = ready && !focused && blocks.length === 0;
   const badge = program ? 'RUNNING' : focused ? 'CONNECTED' : sessionLabel;
 
   return (
@@ -377,36 +437,18 @@ export default function TerminalHero({ lines, sessionLabel = 'SESSION 001', dail
           </Suspense>
         </div>
       ) : (
+        <>
         <div className="term-body" ref={bodyRef}>
-          {!wiped && lines.map((l, i) => {
-            const isPrompt = l.k === '>' || l.k === '$';
-            if (i < shown) {
-              return (
-                <div key={i} className={`tline on ${l.o || ''}`}>
-                  <span className="tk">{l.k}</span>
-                  <span className="tv">{l.v || '\u00A0'}</span>
-                </div>
-              );
-            }
-            if (i === shown && isPrompt && l.v.trim().length > 0) {
-              return (
-                <div key={i} className={`tline on typing ${l.o || ''}`}>
-                  <span className="tk">{l.k}</span>
-                  <span className="tv">
-                    {l.v.slice(0, typed)}
-                    <span className="caret writing" aria-hidden="true" />
-                  </span>
-                </div>
-              );
-            }
-            return (
-              <div key={i} className={`tline off ${l.o || ''}`}>
-                <span className="tk">{l.k}</span>
-                <span className="tv">{l.v || '\u00A0'}</span>
-              </div>
-            );
-          })}
-          {note && !wiped && <div className="tline on dim"><span className="tk">*</span><span className="tv">{note}</span></div>}
+          {!wiped && (
+            <>
+              {lines.map((l, i) => (
+                <IntroLine key={i} line={l} state={i < shown ? 'on' : i === shown && typed ? 'typing' : 'off'} typed={typed} />
+              ))}
+              {opening && <IntroLine line={{ k: '$', v: opening.cmd }} state={opened ? 'on' : 'typing'} typed={typed} />}
+              {opening && opened && <Output out={opening.out} run={press} />}
+              {ready && <IntroLine line={{ k: ' ', v: 'your turn. it all works.' }} state="on" />}
+            </>
+          )}
 
           <div role="log" aria-label="Terminal output">
             {blocks.map((b) => ('echo' in b ? (
@@ -423,9 +465,7 @@ export default function TerminalHero({ lines, sessionLabel = 'SESSION 001', dail
               <span className="tv tinput">
                 <span className="typed" aria-hidden="true">{input}</span>
                 <span className="caret" aria-hidden="true" />
-                {showHint && (
-                  <span className="hint">click to type · try <button type="button" className="tcmd" onClick={() => press('help')}>help</button></span>
-                )}
+                {next && <span className="tnext" aria-hidden="true">{next}<span className="hint">enter runs it</span></span>}
               </span>
               <input
                 ref={inputRef}
@@ -436,10 +476,11 @@ export default function TerminalHero({ lines, sessionLabel = 'SESSION 001', dail
                 onKeyDown={onKeyDown}
                 onFocus={() => {
                   setFocused(true);
+                  offeredAt.current = performance.now();
                   loadShell().then((s) => { shell.current = s; s.warm(); }).catch(() => {});
                 }}
                 onBlur={() => setFocused(false)}
-                aria-label={question ? 'Terminal. Your answer' : 'Terminal. Type help for the commands'}
+                aria-label={question ? 'Terminal. Your answer' : `Terminal. Type help for the commands${next ? `, or press enter to run ${next}` : ''}`}
                 enterKeyHint="go"
                 autoComplete="off"
                 autoCorrect="off"
@@ -449,6 +490,12 @@ export default function TerminalHero({ lines, sessionLabel = 'SESSION 001', dail
             </div>
           )}
         </div>
+        <div className="tkeys" role="group" aria-label="Commands to try">
+          <span aria-hidden="true">try one:</span>
+          <button type="button" className="tcmd go" onClick={startElse}>again, something else</button>
+          {KEYS.map((c) => <button key={c} type="button" className="tcmd" onClick={() => start(c)}>{c}</button>)}
+        </div>
+        </>
       )}
 
       <style>{`
@@ -460,7 +507,12 @@ export default function TerminalHero({ lines, sessionLabel = 'SESSION 001', dail
         box-shadow: var(--shadow-crt);
         transition: border-color .18s ease, box-shadow .18s ease;
       }
-      .term.ready { cursor: text; }
+      /* lights up when it is the visitor's turn */
+      .term.ready {
+        cursor: text;
+        border-color: var(--accent);
+        box-shadow: var(--shadow-crt), 0 0 28px color-mix(in oklab, var(--accent) 12%, transparent);
+      }
       .term.focused {
         border-color: var(--accent);
         box-shadow:
@@ -502,14 +554,15 @@ export default function TerminalHero({ lines, sessionLabel = 'SESSION 001', dail
       .term-body {
         padding: 20px 22px 24px;
         font-family: var(--mono-body); font-size: var(--t-s); line-height: 1.6; color: var(--ink);
-        height: 316px;
+        /* room for the intro, the tallest cow and the prompt */
+        height: 380px;
         overflow-y: auto;
         position: relative;
       }
-      .term.small .term-body { display: none; }
+      .term.small .term-body, .term.small .tkeys { display: none; }
       /* on a phone an inner scroller fights the page, so the window grows instead */
       @media (max-width: 900px) {
-        .term-body { height: auto; min-height: 316px; padding: 16px; }
+        .term-body { height: auto; min-height: 392px; padding: 16px; }
         .tbadge { display: none; }
       }
 
@@ -525,7 +578,11 @@ export default function TerminalHero({ lines, sessionLabel = 'SESSION 001', dail
 
       /* a program has the window */
       .term-body.playing { padding: 0; overflow: hidden; }
-      @media (max-width: 900px) { .term:not(.full) .term-body.playing { height: 380px; } }
+      /* these take the place of the row of commands too, so the page stays where it is */
+      .term:not(.full) :is(.playing, .toff) { height: 431px; }
+      @media (max-width: 900px) {
+        .term:not(.full) :is(.playing, .toff) { height: min(528px, calc(100dvh - var(--top-h) - 56px)); min-height: 280px; }
+      }
       .tplay { height: 100%; display: flex; flex-direction: column; cursor: default; }
       .tplay:focus { outline: none; }
       .tplay canvas {
@@ -596,6 +653,25 @@ export default function TerminalHero({ lines, sessionLabel = 'SESSION 001', dail
       .tcmd:hover { background: color-mix(in oklab, var(--accent) 14%, transparent); }
       @media (pointer: coarse) { .tline a { padding: 7px 0; } .tcmds { gap: 8px; } .tcmd { min-height: 38px; padding: 0 12px; } }
 
+      /* the commands under the prompt */
+      .tkeys {
+        display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+        padding: 10px 22px;
+        border-top: 1px solid var(--line);
+        background: color-mix(in oklab, var(--accent) 7%, var(--panel));
+        font-family: var(--mono-body); font-size: var(--t-xs); line-height: 1.4; color: var(--ink-dim);
+        cursor: default;
+      }
+      .tkeys > span { margin-right: 4px; }
+      .tkeys .tcmd { min-height: 30px; }
+      .tcmd.go { background: var(--accent); border-color: var(--accent); color: var(--bg); font-weight: 600; }
+      .tcmd.go:hover { background: color-mix(in oklab, var(--accent) 86%, var(--ink)); }
+      @media (max-width: 900px) {
+        .tkeys { padding: 12px 16px 14px; }
+        .tkeys > span { width: 100%; margin: 0; }
+      }
+      @media (pointer: coarse) { .tkeys .tcmd { min-height: 40px; } }
+
       .prompt { position: relative; }
       .tinput { display: inline-flex; align-items: center; gap: 0; min-height: 1.1em; }
       .typed { color: var(--ink); }
@@ -616,12 +692,9 @@ export default function TerminalHero({ lines, sessionLabel = 'SESSION 001', dail
       }
       @keyframes termblink { 50% { opacity: 0; } }
 
-      .hint {
-        margin-left: 14px;
-        color: var(--ink-muted);
-        font-size: var(--t-s);
-        letter-spacing: .02em;
-      }
+      .tnext { color: var(--ink-muted); }
+      .hint { margin-left: 20px; font-size: var(--t-xs); }
+      @media (pointer: coarse) { .hint { display: none; } }
       .thidden {
         position: absolute;
         inset: 0;
