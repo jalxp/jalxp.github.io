@@ -1,6 +1,7 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import SectionHeader from '../components/primitives/SectionHeader.astro';
+import Cap from '../components/primitives/Cap.astro';
 import Win from '../components/primitives/Win.astro';
 import { uses } from '../config/uses';
 
@@ -32,7 +33,7 @@ const changed = '2026-04-21'; // move this along when the list changes
       {uses.map((g) => (
         <section class="u-grp">
           <header class="u-head">
-            <h2>// {g.title}</h2>
+            <h2><Cap text={`// ${g.title}`} /></h2>
             {g.subtitle && <p class="u-sub">{g.subtitle}</p>}
           </header>
           <ul class="u-list">

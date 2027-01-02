@@ -1,6 +1,7 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import SectionHeader from '../components/primitives/SectionHeader.astro';
+import Cap from '../components/primitives/Cap.astro';
 import Win from '../components/primitives/Win.astro';
 import { author } from '../config/author';
 
@@ -35,7 +36,7 @@ const changed = '2026-12-30'; // move this along when the text changes
           <li>These policies apply to every page under this domain.</li>
         </ul>
 
-        <h2>// the promise</h2>
+        <h2><Cap text="// the promise" /></h2>
         <p>
           Here, you're more than a visitor — you're a guest. I don't collect personal
           information about you. I don't have it, don't want it, can't lose it.
@@ -46,13 +47,13 @@ const changed = '2026-12-30'; // move this along when the text changes
           your browser and that's it.
         </p>
 
-        <h2>// first party</h2>
+        <h2><Cap text="// first party" /></h2>
         <p>
           I don't set any cookies or local-storage keys for tracking. The only things
           this site stores locally — in <code>localStorage</code>, on your device,
           never transmitted — are your preferences (accent colour, theme, scanlines,
-          keyboard shortcuts) so the site looks the way you left it next time. A note
-          that you've seen the start-up screen is kept until you close the tab.
+          keyboard shortcuts, whether the pages on my shelf turn) so the site looks
+          the way you left it next time. A note that you've seen the start-up screen is kept until you close the tab.
           Clear your site data and they're gone.
         </p>
         <p>
@@ -63,7 +64,7 @@ const changed = '2026-12-30'; // move this along when the text changes
           clear all of that and nothing else.
         </p>
 
-        <h2>// third party</h2>
+        <h2><Cap text="// third party" /></h2>
         <p>
           I lean on a couple of services to get the site in front of you. Here's the list:
         </p>
@@ -89,7 +90,7 @@ const changed = '2026-12-30'; // move this along when the text changes
           once you leave here.
         </p>
 
-        <h2>// the bigger picture</h2>
+        <h2><Cap text="// the bigger picture" /></h2>
         <p>
           I aim to minimize tracking to effectively zero, but the broader web still
           tracks in ways I don't fully control (CDN logs, browser fingerprinting, ISPs).

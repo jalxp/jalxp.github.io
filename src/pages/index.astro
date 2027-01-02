@@ -3,6 +3,8 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import IntroBlock from '../components/home/IntroBlock.astro';
 import MiniPanel from '../components/home/MiniPanel.astro';
 import Btn from '../components/primitives/Btn.astro';
+import Cap from '../components/primitives/Cap.astro';
+import Status from '../components/primitives/Status.astro';
 import TerminalHero from '../components/islands/TerminalHero.tsx';
 import { now } from '../config/now';
 import { reading } from '../config/reading';
@@ -40,7 +42,7 @@ const fmtDate = (d: Date) => {
 
     <section class="hp" aria-labelledby="hp-title">
       <div class="hp-head">
-        <h2 id="hp-title">// projects</h2>
+        <h2 id="hp-title"><Cap text="// projects" /></h2>
         <a class="mp-more" href="/projects/">all projects →</a>
       </div>
       <ul>
@@ -49,7 +51,7 @@ const fmtDate = (d: Date) => {
             <a href={`/projects/${p.id}/`}>
               <h3>{p.data.name}</h3>
               <span class="hp-tag">{p.data.tagline}</span>
-              <span class="hp-status">{p.data.status}</span>
+              <span class="hp-status"><Status status={p.data.status} /></span>
             </a>
           </li>
         ))}
@@ -58,7 +60,7 @@ const fmtDate = (d: Date) => {
 
     <div class="home-grid">
       <MiniPanel title="// now">
-        <span slot="action" class="chip accent">LIVE</span>
+        <span slot="action" class="chip accent live" data-play><i class="beat" aria-hidden="true" />LIVE</span>
         <div class="now">
           {now.map((row) => (
             <div class="now-row">
@@ -70,13 +72,17 @@ const fmtDate = (d: Date) => {
       </MiniPanel>
 
       <MiniPanel title="// reading.log">
-        <span slot="action" class="mp-more">{reading.length} on the shelf</span>
+        <Fragment slot="action">
+          <span class="mp-more">{reading.length} on the shelf</span>
+          {/* the pages turn for as long as they are on screen, so there is a way to stop them */}
+          <button type="button" class="pages-btn" data-shelf-pause aria-label="pause the turning pages" aria-pressed="false" hidden><i /></button>
+        </Fragment>
         <div class="read">
           {reading.map((b) => (
             <div class="read-row">
               <span class="read-title">{b.title}</span>
               <span class="read-author">{b.author}</span>
-              <span class:list={['read-status', b.status]}>{b.status}</span>
+              <span class:list={['read-status', b.status]}>{b.status === 'reading' && <span class="book" aria-hidden="true"><i /></span>}{b.status}</span>
             </div>
           ))}
         </div>
@@ -171,6 +177,34 @@ const fmtDate = (d: Date) => {
   }
   .mp-more:hover { text-decoration: underline; }
 
+  .live { display: inline-flex; align-items: center; gap: 7px; }
+  .live i { width: 7px; height: 7px; border-radius: 50%; }
+
+  /* pause and play, as on a vcr */
+  .pages-btn {
+    position: relative;
+    width: 26px; height: 26px;
+    margin-left: 8px; padding: 0;
+    vertical-align: middle;
+    border: 1px solid var(--line);
+    border-radius: 3px;
+    background: none;
+    color: var(--ink-muted);
+    cursor: pointer;
+  }
+  .pages-btn:hover { color: var(--accent); border-color: var(--accent); }
+  .pages-btn i {
+    position: absolute; inset: 0;
+    width: 8px; height: 10px; margin: auto;
+    border: solid currentColor; border-width: 0 3px;
+  }
+  .pages-btn[aria-pressed="true"] i {
+    border: 0;
+    background: currentColor;
+    clip-path: polygon(0 0, 100% 50%, 0 100%);
+  }
+  @media (pointer: coarse) { .pages-btn::after { content: ''; position: absolute; inset: -10px; } }
+
   .read { display: flex; flex-direction: column; }
   .read-row {
     display: grid;
@@ -188,6 +222,36 @@ const fmtDate = (d: Date) => {
   .read-author { grid-row: 2; color: var(--ink-muted); font-size: var(--t-xs); }
   .read-status { font-size: var(--t-xs); color: var(--ink-muted); }
   .read-status.reading { color: var(--accent); }
+
+  /* an open book, and the page that turns over it */
+  .book {
+    display: inline-block; position: relative;
+    width: 17px; height: 11px;
+    margin-right: 8px;
+    vertical-align: -1px;
+    perspective: 60px;
+  }
+  .book::before, .book::after, .book i {
+    content: '';
+    position: absolute; top: 0; bottom: 0;
+    width: 9px;
+    border: 1px solid currentColor;
+    background: var(--panel);
+  }
+  .book::before { left: 0; }
+  .book::after { right: 0; }
+  .book i {
+    left: 8px; z-index: 1;
+    transform-origin: left;
+    background: color-mix(in oklab, currentColor 35%, var(--panel));
+    opacity: 0;
+  }
+  .book.turn i { animation: page .75s cubic-bezier(.45, .05, .4, 1) .4s 2; }
+  @keyframes page {
+    0% { transform: rotateY(0); opacity: 1; }
+    99% { transform: rotateY(-180deg); opacity: 1; }
+    100% { transform: rotateY(-180deg); opacity: 0; }
+  }
 
   .posts {
     list-style: none; margin: 0; padding: 0;

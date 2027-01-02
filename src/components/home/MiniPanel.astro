@@ -1,4 +1,6 @@
 ---
+import Cap from '../primitives/Cap.astro';
+
 interface Props {
   title: string;
 }
@@ -6,7 +8,7 @@ const { title } = Astro.props;
 ---
 <div class="mp">
   <div class="mp-head">
-    <h2 class="mp-title">{title}</h2>
+    <h2 class="mp-title"><Cap text={title} /></h2>
     <span class="mp-action"><slot name="action" /></span>
   </div>
   <div class="mp-body"><slot /></div>
