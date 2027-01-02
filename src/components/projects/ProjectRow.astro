@@ -1,4 +1,6 @@
 ---
+import Status from '../primitives/Status.astro';
+
 interface Props {
   slug: string;
   name: string;
@@ -23,7 +25,7 @@ const kindLabel = kind.replace('-', ' ');
       <span class="pr-year tabnum">{year}</span>
     </div>
     <span class:list={['pr-status', `s-${status}`]}>
-      <span class="dot" />{status}
+      <Status status={status} />
     </span>
 
     <h2 class="pr-name"><a href={`/projects/${slug}/`}>{name}</a></h2>
@@ -73,7 +75,6 @@ const kindLabel = kind.replace('-', ' ');
   .pr-status {
     grid-column: 2;
     grid-row: 1;
-    display: inline-flex; align-items: center; gap: 6px;
     padding: 3px 10px;
     border: 1px solid var(--line);
     border-radius: 2px;
@@ -83,20 +84,14 @@ const kindLabel = kind.replace('-', ' ');
     color: var(--ink-muted);
     white-space: nowrap;
   }
-  .pr-status .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--ink-muted); }
   .s-shipping, .s-live {
     color: var(--accent);
     border-color: color-mix(in oklab, var(--accent) 40%, var(--line));
-  }
-  .s-shipping .dot, .s-live .dot {
-    background: var(--accent);
-    box-shadow: 0 0 6px var(--accent);
   }
   .s-beta, .s-wip, .s-in-progress {
     color: var(--amber);
     border-color: color-mix(in oklab, var(--amber) 40%, var(--line));
   }
-  .s-beta .dot, .s-wip .dot, .s-in-progress .dot { background: var(--amber); }
   .s-archived { color: var(--ink-muted); }
 
   .pr-name {
@@ -162,7 +157,7 @@ const kindLabel = kind.replace('-', ' ');
 
   @media (max-width: 600px) {
     .pr-head { grid-template-columns: 1fr; }
-    .pr-status { grid-column: 1; grid-row: auto; }
+    .pr-status { grid-column: 1; grid-row: auto; justify-self: start; }
     .pr-links { margin-left: 0; }
   }
 </style>

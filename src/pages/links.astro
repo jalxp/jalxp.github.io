@@ -1,6 +1,7 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import SectionHeader from '../components/primitives/SectionHeader.astro';
+import Cap from '../components/primitives/Cap.astro';
 import Win from '../components/primitives/Win.astro';
 import SocialIcon from '../components/primitives/SocialIcon.astro';
 import { author } from '../config/author';
@@ -28,7 +29,7 @@ const extras = [
         <span>direct links, no redirects</span>
       </Fragment>
 
-      <h2 class="sect-label">// socials</h2>
+      <h2 class="sect-label"><Cap text="// socials" /></h2>
       <ul class="l-list">
         {author.socials.map((s) => (
           <li>
@@ -42,7 +43,7 @@ const extras = [
         ))}
       </ul>
 
-      <h2 class="sect-label">// elsewhere on this site</h2>
+      <h2 class="sect-label"><Cap text="// elsewhere on this site" /></h2>
       <ul class="l-list">
         {extras.map((s) => (
           <li>

@@ -1,0 +1,35 @@
+---
+/** a section's caption. it types itself in when it comes into view (scripts/motion.ts) */
+interface Props {
+  text: string;
+}
+const { text } = Astro.props;
+---
+<span class="cap" data-play="once" style={`--n:${text.length}`}><span>{text}</span></span>
+
+<style>
+  .cap { position: relative; display: inline-block; }
+  .cap > span { display: inline-block; }
+
+  /* on paper the caption is always there */
+  @media screen {
+    .cap.wait > span { clip-path: inset(0 100% 0 0); }
+    .cap.play > span { animation: cap-type calc(var(--n) * 45ms) steps(var(--n)) backwards; }
+    .cap::after {
+      content: '';
+      position: absolute;
+      left: calc(100% + 3px); top: calc(50% - .58em);
+      width: .6em; height: 1.16em;
+      background: var(--accent);
+      opacity: 0;
+    }
+    .cap.play::after {
+      animation:
+        cap-run calc(var(--n) * 45ms) steps(var(--n)),
+        cap-blink .7s linear calc(var(--n) * 45ms) 3;
+    }
+  }
+  @keyframes cap-type { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+  @keyframes cap-run { from { left: 0; opacity: 1; } to { left: calc(100% + 3px); opacity: 1; } }
+  @keyframes cap-blink { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } }
+</style>

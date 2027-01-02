@@ -72,6 +72,35 @@ const isActive = (href: string) => {
     const $load = document.getElementById('sb-load');
     if (!$time || !$uptime || !$load) return;
 
+    // the numbers count up the first time they are seen, like the memory check of an old pc
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let seen = still;
+    const count = ($el) => {
+      const start = performance.now();
+      const step = (now) => {
+        const x = Math.min(1, Math.max(0, now - start) / 850);
+        $el.textContent = $el.dataset.full.replace(/\d+(\.\d+)?/g, (n) => (n * x).toFixed(n.split('.')[1]?.length ?? 0));
+        if (x < 1) requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    };
+    const show = ($el, text) => {
+      const first = !$el.dataset.full;
+      $el.dataset.full = text;
+      if (!seen) return;
+      if (first && !still) count($el);
+      else $el.textContent = text;
+    };
+    if (!seen) {
+      const watch = new IntersectionObserver(([e]) => {
+        if (!e.isIntersecting) return;
+        watch.disconnect();
+        seen = true;
+        [$uptime, $load].forEach(($el) => { if ($el.dataset.full) count($el); });
+      });
+      watch.observe($load);
+    }
+
     // João's clock, not the visitor's. Lisbon is WET in winter and WEST in summer.
     const timeZone = $time.dataset.tz;
     const clock = new Intl.DateTimeFormat('en-GB', { timeZone, hour: '2-digit', minute: '2-digit' });
@@ -85,7 +114,7 @@ const isActive = (href: string) => {
       const anchor = new Date(since);
       anchor.setFullYear(now.getFullYear());
       if (anchor > now) anchor.setFullYear(now.getFullYear() - 1);
-      $uptime.textContent = `${anchor.getFullYear() - since.getFullYear()}y ${Math.floor((now - anchor) / 86400000)}d`;
+      show($uptime, `${anchor.getFullYear() - since.getFullYear()}y ${Math.floor((now - anchor) / 86400000)}d`);
     };
 
     const measure = () => {
@@ -94,7 +123,7 @@ const isActive = (href: string) => {
       const bytes = [nav, ...performance.getEntriesByType('resource')]
         .reduce((sum, e) => sum + (e.transferSize || e.encodedBodySize || 0), 0);
       const ms = Math.round(nav.loadEventEnd || nav.domComplete);
-      $load.textContent = `${Math.round(bytes / 1024)}kB in ${ms < 1000 ? `${ms}ms` : `${(ms / 1000).toFixed(1)}s`}`;
+      show($load, `${Math.round(bytes / 1024)}kB in ${ms < 1000 ? `${ms}ms` : `${(ms / 1000).toFixed(1)}s`}`);
     };
 
     tick();

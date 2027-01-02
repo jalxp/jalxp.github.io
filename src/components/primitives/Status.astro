@@ -1,0 +1,44 @@
+---
+/** a project's status, with a sign that does what the word says (scripts/motion.ts plays it) */
+interface Props {
+  status: string;
+}
+const { status } = Astro.props;
+const signs: Record<string, string> = {
+  shipping: 'ship', live: 'beat', beta: 'spin', wip: 'spin', 'in-progress': 'spin',
+};
+// archived stays still, on purpose
+const sign = signs[status] ?? 'rest';
+---
+<span class="status" data-play>
+  <span class:list={['sign', sign]} aria-hidden="true">
+    {sign === 'ship' && <i>→</i>}
+    {sign === 'spin' && <i set:text={'/\n-\n\\\n|'} />}
+  </span>{status}
+</span>
+
+<style>
+  .status { white-space: nowrap; }
+  .sign { display: inline-block; margin-right: 7px; }
+  .sign i { display: block; font-style: normal; white-space: pre; }
+
+  .ship, .spin {
+    height: 1.7em; height: 1lh;
+    overflow: hidden;
+    vertical-align: bottom;
+  }
+  .ship { width: 1.2em; margin-right: 5px; }
+  .beat, .rest { width: 7px; height: 7px; border-radius: 50%; vertical-align: 1px; }
+  .rest { background: var(--ink-muted); }
+
+  .play .ship i { animation: ship .8s cubic-bezier(.5, 0, .4, 1) 2; }
+  .play .spin i { animation: spin .52s steps(4) 4; }
+  @keyframes ship {
+    0% { transform: none; }
+    45% { transform: translateX(120%); }
+    46% { transform: translateX(-120%); }
+    100% { transform: none; }
+  }
+  /* four characters in a column, one shown at a time */
+  @keyframes spin { to { transform: translateY(-100%); } }
+</style>

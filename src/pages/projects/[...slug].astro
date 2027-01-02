@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import Status from '../../components/primitives/Status.astro';
 import { getCollection, render } from 'astro:content';
 
 export async function getStaticPaths() {
@@ -26,7 +27,7 @@ const d = project.data;
       <div class="proj-meta">
         <span class="proj-year tabnum">{d.year}</span>
         <span class:list={['proj-status', `s-${d.status}`]}>
-          <span class="dot" />{d.status}
+          <Status status={d.status} />
         </span>
       </div>
 
@@ -88,7 +89,6 @@ const d = project.data;
   .proj-meta { display: flex; gap: 12px; align-items: center; margin-top: 6px; }
   .proj-year { font-family: var(--mono-ui); font-size: var(--t-s); color: var(--ink-muted); }
   .proj-status {
-    display: inline-flex; align-items: center; gap: 6px;
     padding: 3px 8px;
     border: 1px solid var(--line);
     border-radius: 2px;
@@ -96,20 +96,14 @@ const d = project.data;
     font-size: var(--t-xs);
     letter-spacing: .06em;
   }
-  .proj-status .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--ink-muted); }
   .s-shipping, .s-live {
     color: var(--accent);
     border-color: color-mix(in oklab, var(--accent) 40%, var(--line));
-  }
-  .s-shipping .dot, .s-live .dot {
-    background: var(--accent);
-    box-shadow: 0 0 6px var(--accent);
   }
   .s-beta, .s-wip, .s-in-progress {
     color: var(--amber);
     border-color: color-mix(in oklab, var(--amber) 40%, var(--line));
   }
-  .s-beta .dot, .s-wip .dot, .s-in-progress .dot { background: var(--amber); }
 
   .proj-tech { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px; }
   .proj-links { display: flex; gap: 16px; margin-top: 6px; font-family: var(--mono-ui); font-size: var(--t-s); }

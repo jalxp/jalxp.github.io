@@ -1,4 +1,6 @@
 ---
+import Cap from './Cap.astro';
+
 interface Props {
   kicker: string;
   num: string;
@@ -9,7 +11,7 @@ const { kicker, num, title, subtitle } = Astro.props;
 ---
 <header class="sh">
   <div class="sh-text">
-    <div class="sh-kicker">{kicker}</div>
+    <div class="sh-kicker"><Cap text={kicker} /></div>
     <h1 class="sh-title">{title}</h1>
     {subtitle && <p class="sh-sub">{subtitle}</p>}
   </div>
